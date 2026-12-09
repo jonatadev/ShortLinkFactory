@@ -26,31 +26,51 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      # Credencial do Claude, em ordem de preferência:
-      #   1. WIF (variáveis ANTHROPIC_FEDERATION_RULE_ID e ANTHROPIC_ORGANIZATION_ID): sem chave guardada.
-      #   2. Secret ANTHROPIC_API_KEY ou CLAUDE_CODE_OAUTH_TOKEN.
+      # Credencial do Claude. A variável AGENTE_CREDENCIAL escolhe explicitamente:
+      #   wif        API paga, sem chave guardada (ANTHROPIC_FEDERATION_RULE_ID + ANTHROPIC_ORGANIZATION_ID)
+      #   chave      API paga, secret ANTHROPIC_API_KEY
+      #   assinatura limites da assinatura Pro/Max, secret CLAUDE_CODE_OAUTH_TOKEN (claude setup-token)
+      # Sem a variável, vale a primeira configurada nessa ordem.
       - name: Conferir credenciais
         env:
+          CREDENCIAL: ${{ vars.AGENTE_CREDENCIAL }}
           FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
           ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           FABRICA_TOKEN: ${{ secrets.FABRICA_TOKEN }}
         run: |
-          if [ -n "$FEDERATION_RULE_ID" ]; then
-            if [ -z "$ORGANIZATION_ID" ]; then
-              echo "::error::WIF: falta a variável do repositório ANTHROPIC_ORGANIZATION_ID."
+          if [ -z "$CREDENCIAL" ]; then
+            if [ -n "$FEDERATION_RULE_ID" ]; then CREDENCIAL=wif
+            elif [ -n "$ANTHROPIC_API_KEY" ]; then CREDENCIAL=chave
+            elif [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then CREDENCIAL=assinatura
+            else
+              echo "::error::Nenhuma credencial do Claude configurada (WIF, ANTHROPIC_API_KEY ou CLAUDE_CODE_OAUTH_TOKEN). Veja docs/fabrica.md."
               exit 1
             fi
-            echo "AUTENTICACAO=wif" >> "$GITHUB_ENV"
-            echo "Credencial do Claude: WIF"
-          elif [ -n "$ANTHROPIC_API_KEY" ] || [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
-            echo "AUTENTICACAO=chave" >> "$GITHUB_ENV"
-            echo "Credencial do Claude: secret"
-          else
-            echo "::error::Configure o WIF (variáveis ANTHROPIC_FEDERATION_RULE_ID e ANTHROPIC_ORGANIZATION_ID) ou o secret ANTHROPIC_API_KEY. Veja docs/fabrica.md."
-            exit 1
           fi
+          case "$CREDENCIAL" in
+            wif)
+              if [ -z "$FEDERATION_RULE_ID" ] || [ -z "$ORGANIZATION_ID" ]; then
+                echo "::error::AGENTE_CREDENCIAL=wif exige as variáveis ANTHROPIC_FEDERATION_RULE_ID e ANTHROPIC_ORGANIZATION_ID."
+                exit 1
+              fi ;;
+            chave)
+              if [ -z "$ANTHROPIC_API_KEY" ]; then
+                echo "::error::AGENTE_CREDENCIAL=chave exige o secret ANTHROPIC_API_KEY."
+                exit 1
+              fi ;;
+            assinatura)
+              if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+                echo "::error::AGENTE_CREDENCIAL=assinatura exige o secret CLAUDE_CODE_OAUTH_TOKEN (gere com: claude setup-token)."
+                exit 1
+              fi ;;
+            *)
+              echo "::error::AGENTE_CREDENCIAL inválida: '$CREDENCIAL'. Use wif, chave ou assinatura."
+              exit 1 ;;
+          esac
+          echo "AUTENTICACAO=$CREDENCIAL" >> "$GITHUB_ENV"
+          echo "Credencial do Claude: $CREDENCIAL"
           if [ -z "$FABRICA_TOKEN" ]; then
             echo "::error::Configure o secret FABRICA_TOKEN (PAT fine-grained). Sem ele o PR do agente não dispara o CI. Veja docs/fabrica.md."
             exit 1

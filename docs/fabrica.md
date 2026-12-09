@@ -100,9 +100,32 @@ A `main` só recebe mudanças por PR, com os checks `mvn verify`, `Guardas`,
 
 Os segredos ficam no GitHub e quem configura é você. O agente nunca os vê.
 
-1. **Credencial do Claude.** Use uma das opções abaixo; se as duas estiverem configuradas, o WIF vence.
+1. **Credencial do Claude.** São três modos, escolhidos pela variável do repositório
+   `AGENTE_CREDENCIAL`:
 
-   **Recomendado: Workload Identity Federation (WIF), sem nenhuma chave guardada.**
+   | Modo | Quem paga | O que configurar |
+   |------|-----------|------------------|
+   | `wif` | crédito da API (Console) | regra de federação + variáveis, sem segredo guardado |
+   | `chave` | crédito da API (Console) | secret `ANTHROPIC_API_KEY` |
+   | `assinatura` | limites da sua assinatura Pro/Max, sem crédito | secret `CLAUDE_CODE_OAUTH_TOKEN` |
+
+   ```bash
+   gh variable set AGENTE_CREDENCIAL --body assinatura   # ou wif / chave
+   ```
+   Sem a variável, vale o primeiro modo configurado na ordem `wif`, `chave`, `assinatura`. O agente
+   recebe **só** a credencial do modo escolhido: as outras teriam precedência no Claude Code (a
+   `ANTHROPIC_API_KEY` vence o WIF e o token da assinatura).
+
+   **Assinatura (sem crédito na API).** Gere um token de longa duração ligado à sua assinatura:
+   ```bash
+   claude setup-token                          # abre o navegador e mostra o token
+   gh secret set CLAUDE_CODE_OAUTH_TOKEN       # cole o token quando pedir
+   ```
+   O agente consome os mesmos limites de uso que você usa no Claude Code. Se o token vazar,
+   revogue-o em claude.ai e gere outro.
+
+
+   **WIF (`wif`): API paga, sem nenhuma chave guardada.**
    A cada execução, o GitHub emite um token OIDC assinado ("sou o `agente-dev.yml` da `main`
    deste repositório") e a Anthropic o troca por um token de acesso que vale no máximo ~10 minutos.
    No Claude Console, em *Workload identity → Connect workload → GitHub Actions*:
@@ -111,7 +134,7 @@ Os segredos ficam no GitHub e quem configura é você. O agente nunca os vê.
    |------|--------------|
    | Emissor | `github-actions`, `https://token.actions.githubusercontent.com`, OIDC discovery |
    | Subject pattern | `repo:jonatadev@9356143/ShortLinkFactory@1489215029:ref:refs/heads/main` (formato imutável do GitHub: `dono@id/repo@id`; confira com `gh api repos/jonatadev/ShortLinkFactory/actions/oidc/customization/sub`) |
-   | Claims | `repository_owner_id` = `9356143`; `job_workflow_ref` = `jonatadev/ShortLinkFactory/.github/workflows/agente-dev.yml@refs/heads/main` |
+   | Claims | `repository_owner_id` = `9356143`; `job_workflow_ref` = `jonatadev/ShortLinkFactory/.github/workflows/agente-dev.yml@refs/heads/main`. **Não** adicione `event_name` como claim (o assistente sugere `push`, que o agente nunca usa): o CEL abaixo já cobre o evento |
    | CEL | `claims.event_name in ["issues", "workflow_dispatch"]` |
    | Escopo / duração | `workspace:inference` / 10 minutos |
    | Alvo | service account `agente-dev`, membro do workspace escolhido |
@@ -127,11 +150,13 @@ Os segredos ficam no GitHub e quem configura é você. O agente nunca os vê.
    Se falhar, o motivo aparece em *Workload identity → History* no Console.
    O WIF só funciona em execuções do workflow que está na `main`: a regra exige isso.
 
-   **Alternativa: chave guardada como secret.**
+   **Chave (`chave`): API paga, chave guardada como secret.**
    ```bash
    gh secret set ANTHROPIC_API_KEY            # chave da API (Claude Console)
-   gh secret set CLAUDE_CODE_OAUTH_TOKEN      # ou token da assinatura: gere com `claude setup-token`
    ```
+
+   Nos modos `wif` e `chave`, a organização do Console precisa ter crédito. Sem ele, a API responde
+   `HTTP 400: Credit balance is too low` e o agente devolve a issue com esse motivo.
 2. **`FABRICA_TOKEN`:** PAT *fine-grained* restrito a este repositório, com permissão de
    *Contents*, *Issues* e *Pull requests* em *Read and write*. Ele é necessário porque PRs
    abertos com o `GITHUB_TOKEN` padrão **não disparam** outros workflows, e o CI não rodaria.
