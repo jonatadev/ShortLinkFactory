@@ -24,5 +24,8 @@ Thumbs.db
 /site/
 docs/openapi.json
 
+# Gravações JFR e heap dumps do kit de profiling (docs/profiling.md)
+profiling/saida/
+
 # Resultados das rodadas de evals (diffs, logs, saída do Claude)
 evals/resultados/
