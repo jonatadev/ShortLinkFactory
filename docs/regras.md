@@ -39,7 +39,10 @@ sequenceDiagram
     S->>DB: findByCodigo(codigo)
     alt código não existe
         S-->>U: 404 link-nao-encontrado
-    else agora ≥ expiraEm (Regra 4)
+    end
+    S->>DB: travarParaAtualizar(link): SELECT ... FOR UPDATE
+    Note over S,DB: espera outros cliques no mesmo link e relê totalCliques
+    alt agora ≥ expiraEm (Regra 4)
         S-->>U: 410 link-indisponivel (expirado)
     else totalCliques ≥ limiteCliques (Regra 5)
         S-->>U: 410 link-indisponivel (limite atingido)
@@ -52,3 +55,23 @@ sequenceDiagram
 
 Os erros saem como exceções do `ShortLinkService` e viram `ProblemDetail` no
 `GlobalExceptionHandler`.
+
+## Cliques simultâneos
+
+As regras 5 e 6 valem também quando vários usuários acessam o mesmo link ao mesmo tempo:
+
+- **Nenhum clique se perde:** cada redirecionamento bem-sucedido soma exatamente 1 ao
+  `totalCliques` e grava o seu `Clique`.
+- **O limite continua exato:** com `limiteCliques = N`, só os N primeiros acessos redirecionam
+  (`302`); os demais recebem `410`, nunca um `409`.
+
+Para isso, depois do `findByCodigo` o `ShortLinkService` chama
+`ShortLinkRepository#travarParaAtualizar`, que trava a linha do link até o fim da transação
+(`SELECT ... FOR UPDATE`) e relê o contador do banco. Acessos ao **mesmo** link são processados
+um de cada vez; links diferentes não se bloqueiam. O `@Version` do `ShortLink` fica como rede de
+segurança.
+
+A semântica é a mesma da execução sequencial descrita pelo modelo em Lean: a trava só garante
+que a execução concorrente equivale a alguma ordem sequencial dos acessos. Os testes
+`cliquesSimultaneosRedirecionamTodosEContamTodos` e `cliquesSimultaneosRespeitamOLimite`
+(`LinkApiIntegrationTest`) disparam 20 acessos simultâneos para verificar isso.
