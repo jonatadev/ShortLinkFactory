@@ -1,0 +1,34 @@
+# Profile "profiling": só para investigação local de desempenho e memória.
+#
+# Fica fora de src/main de propósito: não entra no jar nem na imagem de produção.
+# Carregado por docker-compose.profiling.yml ou, rodando local, com:
+#   --spring.config.additional-location=file:profiling/ --spring.profiles.active=profiling
+#
+# ATENÇÃO: /actuator/heapdump devolve toda a memória da JVM (inclui dados e credenciais
+# em memória). Nunca habilite isto num ambiente exposto.
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,heapdump,threaddump,loggers,env
+  endpoint:
+    # Desde o Spring Boot 3.4 o heapdump vem com acesso "none" mesmo se exposto.
+    heapdump:
+      access: unrestricted
+    env:
+      show-values: when-authorized
+
+spring:
+  jpa:
+    properties:
+      hibernate:
+        # Conta queries, entidades carregadas e tempo por sessão: bom para achar N+1.
+        generate_statistics: true
+
+logging:
+  level:
+    # Resumo de cada sessão do Hibernate ("Session Metrics": nº de JDBC statements etc.)
+    org.hibernate.engine.internal.StatisticalLoggingSessionEventListener: INFO
+    # Queries lentas (acima de hibernate.session.events.log.LOG_QUERIES_SLOWER_THAN_MS)
+    org.hibernate.SQL_SLOW: INFO

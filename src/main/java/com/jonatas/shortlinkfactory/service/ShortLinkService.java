@@ -91,6 +91,9 @@ public class ShortLinkService {
     public String resolverParaRedirecionamento(String codigo) {
         Instant agora = Instant.now(clock);
         ShortLink link = buscar(codigo);
+        // Cliques simultâneos no mesmo link: trava a linha e relê o contador antes de checar
+        // o limite, para não perder incrementos nem devolver 409 por conflito de versão.
+        linkRepository.travarParaAtualizar(link);
 
         if (link.estaExpirado(agora)) {
             throw new LinkExpiradoException(codigo);

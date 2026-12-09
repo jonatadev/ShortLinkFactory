@@ -142,6 +142,11 @@ src/main/java/com/jonatas/shortlinkfactory/
 - **Smoke test**: `scripts/smoke-test.sh` valida o staging de ponta a ponta.
 <!-- --8<-- [end:executar] -->
 
+## Profiling
+
+Para investigar CPU, memória, memory leaks e queries do Hibernate há um kit sobre o staging
+(JFR, JMX, heap dumps e carga com k6): veja [docs/profiling.md](docs/profiling.md).
+
 ## Fábrica de software
 
 Como a fábrica funciona, as fases e a configuração estão em [docs/fabrica.md](docs/fabrica.md).

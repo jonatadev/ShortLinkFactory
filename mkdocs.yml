@@ -16,6 +16,7 @@ nav:
   - Regras de negócio: regras.md
   - API: api.md
   - Como executar: executar.md
+  - Profiling: profiling.md
   - Fábrica de software: fabrica.md
   - Evals: evals.md
   - Especificação formal: formal.md

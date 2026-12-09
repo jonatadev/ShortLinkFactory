@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -27,6 +29,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -428,6 +431,35 @@ class ShortLinkServiceTest {
             assertThat(link.getTotalCliques()).isEqualTo(1);
             verify(cliqueRepository, never()).save(any());
             verify(linkRepository, never()).save(any());
+        }
+
+        @Test
+        void travaOLinkAntesDeContarOClique() {
+            ShortLink link = new ShortLink("abc123", URL, AGORA.minusSeconds(60), null, null);
+            linkExistente(link);
+
+            service.resolverParaRedirecionamento("abc123");
+
+            InOrder ordem = inOrder(linkRepository, cliqueRepository);
+            ordem.verify(linkRepository).travarParaAtualizar(link);
+            ordem.verify(linkRepository).save(link);
+            ordem.verify(cliqueRepository).save(any(Clique.class));
+        }
+
+        /** Outro acesso usou o último clique enquanto este esperava a trava: o limite vale o relido. */
+        @Test
+        void limiteUsaOContadorRelidoNaTrava() {
+            ShortLink link = new ShortLink("abc123", URL, AGORA.minusSeconds(60), null, 1);
+            linkExistente(link); // lido com 0 de 1
+            doAnswer(inv -> {
+                inv.<ShortLink>getArgument(0).registrarClique(); // o banco já tinha 1 de 1
+                return null;
+            }).when(linkRepository).travarParaAtualizar(link);
+
+            assertThatThrownBy(() -> service.resolverParaRedirecionamento("abc123"))
+                    .isInstanceOf(LimiteDeCliquesAtingidoException.class);
+            verify(linkRepository, never()).save(any());
+            verify(cliqueRepository, never()).save(any());
         }
 
         @Test

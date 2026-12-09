@@ -1,0 +1,34 @@
+# Sobreposição do staging para profiling (JFR, JMX, heap dumps). Detalhes em docs/profiling.md.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.profiling.yml up -d --build
+#
+# Não use em produção: expõe /actuator/heapdump e JMX sem autenticação (só em 127.0.0.1).
+services:
+  app:
+    # Mesma aplicação, mas com JDK completo no runtime (jcmd, jfr), em vez do JRE.
+    build:
+      context: .
+      dockerfile: profiling/Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: profiling
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/profiling/
+      # Opções da JVM, aplicadas pelo ENTRYPOINT de profiling/Dockerfile. Não use JAVA_TOOL_OPTIONS
+      # (o jcmd também a leria e tentaria abrir a porta JMX de novo) nem JDK_JAVA_OPTIONS (no
+      # Alpine o launcher a aplica duas vezes e duplica a gravação JFR).
+      # - JFR contínuo guardando os últimos 30 min; grave com "jcmd 1 JFR.dump" (docs/profiling.md)
+      # - heap dump automático em caso de OutOfMemoryError
+      # - JMX na porta 9010, para VisualVM e JDK Mission Control se conectarem ao vivo
+      OPCOES_JVM_PROFILING: >-
+        -XX:StartFlightRecording=name=continuo,settings=profile,maxage=30m
+        -XX:+HeapDumpOnOutOfMemoryError
+        -XX:HeapDumpPath=/profiling-saida
+        -Dcom.sun.management.jmxremote
+        -Dcom.sun.management.jmxremote.port=9010
+        -Dcom.sun.management.jmxremote.rmi.port=9010
+        -Dcom.sun.management.jmxremote.authenticate=false
+        -Dcom.sun.management.jmxremote.ssl=false
+        -Djava.rmi.server.hostname=localhost
+    volumes:
+      - ./profiling/application-profiling.yml:/profiling/application-profiling.yml:ro
+    ports:
+      - "127.0.0.1:9010:9010"

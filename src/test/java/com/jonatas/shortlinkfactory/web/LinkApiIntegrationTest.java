@@ -11,6 +11,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -36,6 +46,7 @@ class LinkApiIntegrationTest {
 
     private static final Instant INICIO = Instant.parse("2026-03-10T12:00:00Z");
     private static final String PROBLEM_JSON = MediaType.APPLICATION_PROBLEM_JSON_VALUE;
+    private static final int ACESSOS_SIMULTANEOS = 20;
 
     @Autowired
     private MockMvc mvc;
@@ -263,6 +274,57 @@ class LinkApiIntegrationTest {
         @Test
         void caminhoComPontoNaoEhTratadoComoCodigo() throws Exception {
             mvc.perform(get("/favicon.ico")).andExpect(status().isNotFound());
+        }
+
+        /** Cliques simultâneos no mesmo link não podem virar 409 nem se perder (Regra 6). */
+        @Test
+        void cliquesSimultaneosRedirecionamTodosEContamTodos() throws Exception {
+            String codigo = criarLink("""
+                    {"url": "https://example.com"}
+                    """);
+
+            Map<Integer, Long> statusPorQuantidade = acessarAoMesmoTempo(codigo, ACESSOS_SIMULTANEOS);
+
+            assertThat(statusPorQuantidade).isEqualTo(Map.of(302, (long) ACESSOS_SIMULTANEOS));
+            stats(codigo).andExpect(jsonPath("$.totalCliques").value(ACESSOS_SIMULTANEOS));
+            assertThat(cliqueRepository.count()).isEqualTo(ACESSOS_SIMULTANEOS);
+        }
+
+        /** Sob concorrência o limite continua exato: só os N primeiros redirecionam (Regras 5 e 6). */
+        @Test
+        void cliquesSimultaneosRespeitamOLimite() throws Exception {
+            String codigo = criarLink("""
+                    {"url": "https://example.com", "limiteCliques": 5}
+                    """);
+
+            Map<Integer, Long> statusPorQuantidade = acessarAoMesmoTempo(codigo, ACESSOS_SIMULTANEOS);
+
+            assertThat(statusPorQuantidade).isEqualTo(Map.of(302, 5L, 410, (long) ACESSOS_SIMULTANEOS - 5));
+            stats(codigo).andExpect(jsonPath("$.totalCliques").value(5));
+            assertThat(cliqueRepository.count()).isEqualTo(5);
+        }
+
+        /** Dispara {@code quantidade} acessos ao mesmo tempo e conta as respostas por status HTTP. */
+        private Map<Integer, Long> acessarAoMesmoTempo(String codigo, int quantidade) throws Exception {
+            ExecutorService executor = Executors.newFixedThreadPool(quantidade);
+            try {
+                CountDownLatch largada = new CountDownLatch(1);
+                List<Future<Integer>> respostas = new ArrayList<>();
+                for (int i = 0; i < quantidade; i++) {
+                    respostas.add(executor.submit(() -> {
+                        largada.await();
+                        return acessar(codigo).andReturn().getResponse().getStatus();
+                    }));
+                }
+                largada.countDown();
+                List<Integer> status = new ArrayList<>();
+                for (Future<Integer> resposta : respostas) {
+                    status.add(resposta.get(30, TimeUnit.SECONDS));
+                }
+                return status.stream().collect(Collectors.groupingBy(s -> s, TreeMap::new, Collectors.counting()));
+            } finally {
+                executor.shutdownNow();
+            }
         }
     }
 
