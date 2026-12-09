@@ -22,3 +22,9 @@ management:
     web:
       exposure:
         include: health,info
+
+# Mesmo caminho do application.yml de main (este arquivo o substitui nos testes).
+springdoc:
+  api-docs:
+    path: /api/openapi
+  override-with-generic-response: false

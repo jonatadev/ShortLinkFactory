@@ -1,0 +1,79 @@
+# Site de documentação (GitHub Pages). Gerado por .github/workflows/docs.yml.
+# Local: pip install -r docs/requirements.txt && mkdocs serve
+site_name: ShortLinkFactory
+site_description: Encurtador de URLs que serve de base para uma fábrica de software com agentes de IA
+site_url: https://jonatadev.github.io/ShortLinkFactory/
+repo_url: https://github.com/jonatadev/ShortLinkFactory
+repo_name: jonatadev/ShortLinkFactory
+edit_uri: edit/main/docs/
+
+# Arquivos de docs/ que não são páginas do site
+exclude_docs: |
+  requirements.txt
+
+nav:
+  - Visão geral: index.md
+  - Regras de negócio: regras.md
+  - API: api.md
+  - Como executar: executar.md
+  - Fábrica de software: fabrica.md
+  - Contribuindo: contribuindo.md
+
+theme:
+  name: material
+  language: pt-BR
+  icon:
+    logo: material/link-variant
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      toggle:
+        icon: material/weather-night
+        name: Tema escuro
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Tema claro
+  features:
+    - content.code.copy
+    - content.action.edit
+    - navigation.footer
+    - search.highlight
+
+extra_css:
+  - stylesheets/extra.css
+
+plugins:
+  - search:
+      lang: pt
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.snippets:
+      # As páginas incluem trechos do README.md e do CLAUDE.md (fonte única do conteúdo).
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+# Links quebrados ou para arquivos fora de docs/ fazem o build --strict falhar.
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn

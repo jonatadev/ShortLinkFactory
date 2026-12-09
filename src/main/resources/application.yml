@@ -26,3 +26,10 @@ management:
     health:
       probes:
         enabled: true
+
+# Especificação OpenAPI. Fica sob /api (prefixo reservado), para não colidir com aliases.
+springdoc:
+  api-docs:
+    path: /api/openapi
+  # As respostas de erro são declaradas por endpoint, não herdadas do @RestControllerAdvice.
+  override-with-generic-response: false

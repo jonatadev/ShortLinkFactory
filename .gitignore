@@ -19,3 +19,7 @@ Thumbs.db
 
 # Claude Code (configuração local)
 .claude/settings.local.json
+
+# Site de documentação (mkdocs)
+/site/
+docs/openapi.json
