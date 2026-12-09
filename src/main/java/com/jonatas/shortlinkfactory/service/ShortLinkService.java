@@ -178,6 +178,12 @@ public class ShortLinkService {
             return null;
         }
         if (!host.startsWith("[")) {
+            // IDNA2003 (java.net.IDN) troca ß, ς e remove U+200C/U+200D, apontando para
+            // outro domínio. Em vez de converter, recusamos.
+            if (host.indexOf('ß') >= 0 || host.indexOf('ς') >= 0
+                    || host.indexOf('‌') >= 0 || host.indexOf('‍') >= 0) {
+                return null;
+            }
             try {
                 host = IDN.toASCII(host, IDN.ALLOW_UNASSIGNED);
             } catch (IllegalArgumentException e) {
