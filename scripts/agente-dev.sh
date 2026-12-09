@@ -139,10 +139,32 @@ metrica() {
 turnos=$(metrica num_turns)
 custo=$(metrica total_cost_usd)
 situacao=$(metrica subtype)
-echo "Claude terminou: código=${codigo_claude} situação=${situacao} turnos=${turnos} custo=US\$${custo}"
+com_erro=$(metrica is_error)
+echo "Claude terminou: código=${codigo_claude} situação=${situacao} erro=${com_erro} turnos=${turnos} custo=US\$${custo}"
 rodape="<sub>🤖 Agente dev · modelo \`${AGENTE_MODELO}\` · ${turnos} turnos · US\$ ${custo} · [execução](${RUN_URL})</sub>"
 
 # ---------------------------------------------------------------- 5. Resultado
+# Erro do Claude (API recusou, limite de turnos, CLI falhou): o "subtype" pode vir "success" mesmo
+# assim, então valem is_error e o código de saída. Mudanças parciais são descartadas e o job fica
+# vermelho, para a falha não passar despercebida.
+if [[ "$codigo_claude" -ne 0 || "$com_erro" == "true" ]]; then
+  status_api=$(metrica api_error_status)
+  # "result" traz a mensagem de erro. Uma linha, sem crases e curta: ela vai para um bloco de código.
+  motivo=$(metrica result | tr '\n`' '  ' | cut -c1-300)
+  [[ "$status_api" != "?" ]] && motivo="HTTP ${status_api}: ${motivo}"
+  echo "::error::Claude falhou: ${motivo}"
+  git checkout -q -- . && git clean -qfd -e "$DIR_AGENTE"
+  finalizado=true
+  devolver_para_humano "o Claude terminou com erro (${situacao}, código ${codigo_claude}):
+
+\`\`\`
+${motivo}
+\`\`\`
+
+${rodape}"
+  exit 1
+fi
+
 if [[ -f "$DIR_AGENTE/sem-mudanca.md" ]]; then
   git checkout -q -- . && git clean -qfd -e "$DIR_AGENTE"
   finalizado=true
