@@ -76,4 +76,5 @@ flowchart TB
 | Configurar ou usar o agente | [Fábrica de software](fabrica.md) |
 | Medir o agente | [Evals](evals.md) |
 | Ver as regras provadas em Lean | [Especificação formal](formal.md) |
+| Saber o que vem a seguir | [Roadmap](roadmap.md) |
 | Mudar o código | [Contribuindo](contribuindo.md) |

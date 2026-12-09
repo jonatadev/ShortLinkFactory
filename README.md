@@ -12,7 +12,7 @@
 [![Agente: Claude Code](https://img.shields.io/badge/agente-Claude_Code-D97757?logo=claude&logoColor=white)](docs/fabrica.md)
 [![Documentação](https://img.shields.io/badge/docs-GitHub_Pages-526CFE?logo=materialformkdocs&logoColor=white)](https://jonatadev.github.io/ShortLinkFactory/)
 
-📖 **Documentação:** https://jonatadev.github.io/ShortLinkFactory/
+📖 **Documentação:** https://jonatadev.github.io/ShortLinkFactory/ · 🗺️ **Próximos passos:** [ROADMAP.md](ROADMAP.md)
 
 <!-- --8<-- [start:visao-geral] -->
 Encurtador de URLs em Spring Boot que serve de **base para simular uma fábrica de software

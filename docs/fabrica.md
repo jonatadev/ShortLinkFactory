@@ -36,9 +36,12 @@ sequenceDiagram
 | Fase | Conteúdo | Status |
 |------|----------|--------|
 | 1 | Agente dev por label, prova vermelho→verde, guardas | ✅ |
-| 2 | Agente revisor e branch protection | ⏳ |
+| — | Medição: banco de bugs ([Evals](evals.md)) e [Especificação formal](formal.md) | ✅ |
+| 2 | Proteção da `main` (✅), agente reage ao CI e agente revisor | 🟡 |
 | 3 | Runner self-hosted: deploy em staging, smoke test e revert automático | ⏳ |
 | 4 | Gerador de demanda (cron), métricas e auto-merge opcional | ⏳ |
+
+Os próximos passos, em ordem, estão no [Roadmap](roadmap.md).
 
 ## Peças da Fase 1
 
