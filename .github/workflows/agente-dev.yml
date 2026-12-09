@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write   # token OIDC do GitHub, trocado na Anthropic via WIF
 
 # Um agente por vez: issues rotuladas juntas entram em fila.
 concurrency:
@@ -25,14 +26,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Conferir segredos
+      # Credencial do Claude, em ordem de preferência:
+      #   1. WIF (variáveis ANTHROPIC_FEDERATION_RULE_ID e ANTHROPIC_ORGANIZATION_ID): sem chave guardada.
+      #   2. Secret ANTHROPIC_API_KEY ou CLAUDE_CODE_OAUTH_TOKEN.
+      - name: Conferir credenciais
         env:
+          FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           FABRICA_TOKEN: ${{ secrets.FABRICA_TOKEN }}
         run: |
-          if [ -z "$ANTHROPIC_API_KEY" ] && [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
-            echo "::error::Configure o secret ANTHROPIC_API_KEY (ou CLAUDE_CODE_OAUTH_TOKEN). Veja docs/fabrica.md."
+          if [ -n "$FEDERATION_RULE_ID" ]; then
+            if [ -z "$ORGANIZATION_ID" ]; then
+              echo "::error::WIF: falta a variável do repositório ANTHROPIC_ORGANIZATION_ID."
+              exit 1
+            fi
+            echo "AUTENTICACAO=wif" >> "$GITHUB_ENV"
+            echo "Credencial do Claude: WIF"
+          elif [ -n "$ANTHROPIC_API_KEY" ] || [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "AUTENTICACAO=chave" >> "$GITHUB_ENV"
+            echo "Credencial do Claude: secret"
+          else
+            echo "::error::Configure o WIF (variáveis ANTHROPIC_FEDERATION_RULE_ID e ANTHROPIC_ORGANIZATION_ID) ou o secret ANTHROPIC_API_KEY. Veja docs/fabrica.md."
             exit 1
           fi
           if [ -z "$FABRICA_TOKEN" ]; then
@@ -59,6 +75,14 @@ jobs:
       - name: Instalar Claude Code
         run: npm install -g @anthropic-ai/claude-code
 
+      - name: Credencial do Claude via WIF
+        if: env.AUTENTICACAO == 'wif'
+        env:
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+        run: bash scripts/wif-anthropic.sh
+
       - name: Agente dev
         env:
           ISSUE: ${{ github.event.issue.number || inputs.issue }}
@@ -70,6 +94,10 @@ jobs:
           MAX_WIP: ${{ vars.AGENTE_MAX_WIP || '2' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: bash scripts/agente-dev.sh
+
+      - name: Log da renovação do token WIF
+        if: always() && env.AUTENTICACAO == 'wif'
+        run: cat ~/.config/anthropic/renovacao.log 2>/dev/null || echo "(sem falhas registradas)"
 
       - name: Resultado do agente
         if: always()
