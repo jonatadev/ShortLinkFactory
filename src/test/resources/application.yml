@@ -1,0 +1,24 @@
+# Configuração usada por todos os testes: H2 em memória no lugar do PostgreSQL.
+spring:
+  application:
+    name: shortlinkfactory
+  datasource:
+    url: jdbc:h2:mem:shortlinkfactory;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+  mvc:
+    problemdetails:
+      enabled: true
+
+app:
+  base-url: http://localhost:8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

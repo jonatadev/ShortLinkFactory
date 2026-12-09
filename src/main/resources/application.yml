@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: shortlinkfactory
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/shortlinkfactory}
+    username: ${DB_USER:shortlink}
+    password: ${DB_PASSWORD:shortlink}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  mvc:
+    problemdetails:
+      enabled: true
+
+app:
+  # Base usada para montar a URL curta devolvida na criação do link
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
