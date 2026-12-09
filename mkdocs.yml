@@ -18,6 +18,7 @@ nav:
   - Como executar: executar.md
   - Fábrica de software: fabrica.md
   - Evals: evals.md
+  - Especificação formal: formal.md
   - Contribuindo: contribuindo.md
 
 theme:

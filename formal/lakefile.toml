@@ -1,0 +1,13 @@
+# Especificação formal das regras de negócio do ShortLinkFactory (veja formal/README.md).
+name = "shortlink"
+version = "0.1.0"
+defaultTargets = ["ShortLink", "vetores"]
+
+# Modelo + teoremas: `lake build` só termina se todas as provas fecharem.
+[[lean_lib]]
+name = "ShortLink"
+
+# Gera os vetores de conformidade lidos pelo ConformidadeLeanTest (Java).
+[[lean_exe]]
+name = "vetores"
+root = "Main"

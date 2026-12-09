@@ -7,7 +7,8 @@
 #   - nenhum @Disabled pode ser adicionado
 #   - o número de testes (@Test, @ParameterizedTest, @RepeatedTest) não pode diminuir
 # Só para PRs de agente (AGENTE=true):
-#   - não pode alterar .github/, scripts/, evals/ nem CLAUDE.md (as regras e o placar da fábrica são dos humanos)
+#   - não pode alterar .github/, scripts/, evals/, formal/ (com os vetores e o teste de conformidade)
+#     nem CLAUDE.md: as regras, a especificação e o placar da fábrica são dos humanos
 #
 # Uso:
 #   scripts/guardas.sh <base> [head]
@@ -78,7 +79,8 @@ fi
 
 # 5. Caminhos reservados (só agentes)
 if [[ "${AGENTE:-false}" == "true" ]]; then
-  reservados=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- .github scripts evals CLAUDE.md)
+  reservados=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- .github scripts evals formal CLAUDE.md \
+    src/test/resources/conformidade src/test/java/com/jonatas/shortlinkfactory/service/ConformidadeLeanTest.java)
   if [[ -n "$reservados" ]]; then
     erro "PR de agente alterou arquivos reservados a humanos: $(paste -sd' ' <<<"$reservados")"
   else
