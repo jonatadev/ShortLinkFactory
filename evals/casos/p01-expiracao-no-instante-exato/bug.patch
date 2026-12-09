@@ -1,0 +1,80 @@
+diff --git a/src/main/java/com/jonatas/shortlinkfactory/domain/ShortLink.java b/src/main/java/com/jonatas/shortlinkfactory/domain/ShortLink.java
+index 6eda83f..9a40d14 100644
+--- a/src/main/java/com/jonatas/shortlinkfactory/domain/ShortLink.java
++++ b/src/main/java/com/jonatas/shortlinkfactory/domain/ShortLink.java
+@@ -57,7 +57,7 @@ public class ShortLink {
+ 
+     /** Regra 4: o link expira quando o instante atual é igual ou posterior a {@code expiraEm}. */
+     public boolean estaExpirado(Instant agora) {
+-        return expiraEm != null && !agora.isBefore(expiraEm);
++        return expiraEm != null && agora.isAfter(expiraEm);
+     }
+ 
+     /** Regra 5: o limite é atingido quando o total de cliques chega ao limite configurado. */
+diff --git a/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java b/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
+index 60bc8b5..04f3f9f 100644
+--- a/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
++++ b/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
+@@ -375,17 +375,6 @@ class ShortLinkServiceTest {
+             assertThat(clique.getValue().getOcorridoEm()).isEqualTo(AGORA);
+         }
+ 
+-        @Test
+-        void linkQueExpiraExatamenteAgoraEstaExpirado() {
+-            ShortLink link = new ShortLink("abc123", URL, AGORA.minusSeconds(60), AGORA, null);
+-            linkExistente(link);
+-
+-            assertThatThrownBy(() -> service.resolverParaRedirecionamento("abc123"))
+-                    .isInstanceOf(LinkExpiradoException.class);
+-            assertThat(link.getTotalCliques()).isZero();
+-            verify(cliqueRepository, never()).save(any());
+-        }
+-
+         @Test
+         void linkQueExpiraUmNanossegundoDepoisAindaRedireciona() {
+             ShortLink link = new ShortLink("abc123", URL, AGORA.minusSeconds(60), AGORA.plusNanos(1), null);
+@@ -429,16 +418,6 @@ class ShortLinkServiceTest {
+             verify(cliqueRepository, never()).save(any());
+             verify(linkRepository, never()).save(any());
+         }
+-
+-        @Test
+-        void expiracaoTemPrioridadeSobreLimite() {
+-            ShortLink link = new ShortLink("abc123", URL, AGORA.minusSeconds(60), AGORA, 1);
+-            link.registrarClique();
+-            linkExistente(link);
+-
+-            assertThatThrownBy(() -> service.resolverParaRedirecionamento("abc123"))
+-                    .isInstanceOf(LinkExpiradoException.class);
+-        }
+     }
+ 
+     @Nested
+diff --git a/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java b/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java
+index 69f6b3d..eaf242d 100644
+--- a/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java
++++ b/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java
+@@ -227,23 +227,6 @@ class LinkApiIntegrationTest {
+                     .andExpect(jsonPath("$.title").value("Link não encontrado"));
+         }
+ 
+-        @Test
+-        void linkExpiradoRetorna410() throws Exception {
+-            String codigo = criarLink("""
+-                    {"url": "https://example.com", "expiraEm": "2026-03-10T13:00:00Z"}
+-                    """);
+-            acessar(codigo).andExpect(status().isFound());
+-
+-            relogio.avancar(Duration.ofHours(1)); // exatamente o instante de expiração
+-
+-            acessar(codigo)
+-                    .andExpect(status().isGone())
+-                    .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+-                    .andExpect(jsonPath("$.status").value(410))
+-                    .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("expirou")));
+-            stats(codigo).andExpect(jsonPath("$.totalCliques").value(1));
+-        }
+-
+         @Test
+         void limiteDeCliquesAtingidoRetorna410() throws Exception {
+             String codigo = criarLink("""

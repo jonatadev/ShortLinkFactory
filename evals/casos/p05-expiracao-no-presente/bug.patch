@@ -1,0 +1,30 @@
+diff --git a/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java b/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
+index d0e7882..2e3c431 100644
+--- a/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
++++ b/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
+@@ -222,7 +222,7 @@ public class ShortLinkService {
+     }
+ 
+     private void validarExpiracao(Instant expiraEm, Instant agora) {
+-        if (expiraEm != null && !expiraEm.isAfter(agora)) {
++        if (expiraEm != null && expiraEm.isBefore(agora)) {
+             throw new ParametroInvalidoException("expiraEm deve estar no futuro.");
+         }
+     }
+diff --git a/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java b/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
+index 60bc8b5..45c86fc 100644
+--- a/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
++++ b/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
+@@ -301,12 +301,6 @@ class ShortLinkServiceTest {
+             assertThat(link.getExpiraEm()).isEqualTo(AGORA.plusNanos(1));
+         }
+ 
+-        @Test
+-        void rejeitaExpiracaoIgualAAgora() {
+-            assertThatThrownBy(() -> service.criar(new CriarLinkRequest(URL, null, AGORA, null)))
+-                    .isInstanceOf(ParametroInvalidoException.class);
+-        }
+-
+         @Test
+         void rejeitaExpiracaoNoPassado() {
+             assertThatThrownBy(() -> service.criar(new CriarLinkRequest(URL, null, AGORA.minusSeconds(1), null)))

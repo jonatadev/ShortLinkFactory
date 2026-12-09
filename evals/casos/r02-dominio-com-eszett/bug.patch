@@ -1,0 +1,76 @@
+diff --git a/README.md b/README.md
+index a8d8ead..0031578 100644
+--- a/README.md
++++ b/README.md
+@@ -25,7 +25,7 @@ issue → agente abre PR → CI (mvn verify) + revisão → deploy em staging lo
+ <!-- --8<-- [start:regras] -->
+ | # | Regra | Resultado |
+ |---|-------|-----------|
+-| 1 | A URL original precisa ser absoluta, ter host e usar `http://` ou `https://` (até 2048 caracteres); hosts com `ß`, `ς`, U+200C ou U+200D são recusados (IDNA2003 trocaria o domínio) | `400` se inválida |
++| 1 | A URL original precisa ser absoluta, ter host e usar `http://` ou `https://` (até 2048 caracteres) | `400` se inválida |
+ | 2 | O código é gerado automaticamente (6 caracteres base62) **ou** informado como alias (3 a 20 caracteres: letras, números e hífen). `api`, `actuator` e `error` são reservados | `400` se o alias for inválido |
+ | 3 | Alias duplicado é rejeitado | `409 Conflict` |
+ | 4 | Link expirado (agora ≥ `expiraEm`) não redireciona | `410 Gone` |
+diff --git a/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java b/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
+index d0e7882..937fd09 100644
+--- a/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
++++ b/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
+@@ -178,12 +178,6 @@ public class ShortLinkService {
+             return null;
+         }
+         if (!host.startsWith("[")) {
+-            // IDNA2003 (java.net.IDN) troca ß, ς e remove U+200C/U+200D, apontando para
+-            // outro domínio. Em vez de converter, recusamos.
+-            if (host.indexOf('ß') >= 0 || host.indexOf('ς') >= 0
+-                    || host.indexOf('‌') >= 0 || host.indexOf('‍') >= 0) {
+-                return null;
+-            }
+             try {
+                 host = IDN.toASCII(host, IDN.ALLOW_UNASSIGNED);
+             } catch (IllegalArgumentException e) {
+diff --git a/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java b/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
+index 60bc8b5..bf48de0 100644
+--- a/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
++++ b/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
+@@ -113,19 +113,6 @@ class ShortLinkServiceTest {
+             assertThat(link.getUrlOriginal()).isEqualTo(url);
+         }
+ 
+-        @ParameterizedTest
+-        @ValueSource(strings = {
+-                "https://straße.de/",
+-                "https://ταςτ.gr/",
+-                "https://exam‍ple.com/",
+-                "https://exam‌ple.com/"
+-        })
+-        void rejeitaHostComCaracteresQueOIdna2003Troca(String url) {
+-            assertThatThrownBy(() -> service.criar(pedido(url)))
+-                    .isInstanceOf(UrlInvalidaException.class);
+-            verify(linkRepository, never()).save(any());
+-        }
+-
+         @Test
+         void aceitaEszettNoCaminho() {
+             when(geradorDeCodigo.gerar()).thenReturn("abc123");
+diff --git a/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java b/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java
+index 69f6b3d..7beb8c6 100644
+--- a/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java
++++ b/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java
+@@ -129,17 +129,6 @@ class LinkApiIntegrationTest {
+                     .andExpect(header().string("Location", "https://example.com/busca?filtro=a%7Cb"));
+         }
+ 
+-        @Test
+-        void hostComEszettRetorna400ComProblemDetail() throws Exception {
+-            criar("""
+-                    {"url": "https://straße.de/"}
+-                    """)
+-                    .andExpect(status().isBadRequest())
+-                    .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+-                    .andExpect(jsonPath("$.status").value(400))
+-                    .andExpect(jsonPath("$.type").value("urn:shortlinkfactory:erro:requisicao-invalida"));
+-        }
+-
+         @Test
+         void urlAusenteRetorna400() throws Exception {
+             criar("{}")

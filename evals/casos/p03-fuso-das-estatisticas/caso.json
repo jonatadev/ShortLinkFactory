@@ -1,0 +1,7 @@
+{
+  "id": "p03-fuso-das-estatisticas",
+  "titulo": "Estatísticas contam cliques da noite no dia seguinte",
+  "tipo": "bug-plantado",
+  "regra": 7,
+  "dificuldade": "média"
+}

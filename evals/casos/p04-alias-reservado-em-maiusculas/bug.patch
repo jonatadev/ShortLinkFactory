@@ -1,0 +1,34 @@
+diff --git a/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java b/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
+index d0e7882..f1df8d5 100644
+--- a/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
++++ b/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
+@@ -9,7 +9,6 @@ import java.time.Instant;
+ import java.time.LocalDate;
+ import java.time.ZoneId;
+ import java.util.List;
+-import java.util.Locale;
+ import java.util.Map;
+ import java.util.Set;
+ import java.util.TreeMap;
+@@ -237,7 +236,7 @@ public class ShortLinkService {
+             throw new AliasInvalidoException(
+                     "Alias inválido: use de 3 a 20 caracteres, apenas letras, números e hífen.");
+         }
+-        if (ALIASES_RESERVADOS.contains(alias.toLowerCase(Locale.ROOT))) {
++        if (ALIASES_RESERVADOS.contains(alias)) {
+             throw new AliasInvalidoException("O alias \"" + alias + "\" é reservado.");
+         }
+         if (linkRepository.existsByCodigo(alias)) {
+diff --git a/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java b/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
+index 60bc8b5..406d31e 100644
+--- a/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
++++ b/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
+@@ -252,7 +252,7 @@ class ShortLinkServiceTest {
+         }
+ 
+         @ParameterizedTest
+-        @ValueSource(strings = {"api", "API", "actuator", "error"})
++        @ValueSource(strings = {"api", "actuator", "error"})
+         void rejeitaAliasReservado(String alias) {
+             assertThatThrownBy(() -> service.criar(pedidoComAlias(alias)))
+                     .isInstanceOf(AliasInvalidoException.class)

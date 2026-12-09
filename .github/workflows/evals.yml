@@ -1,0 +1,100 @@
+name: Evals
+
+# Banco de bugs do agente dev (evals/).
+# - Em PRs que mexem em evals/: valida os casos (só Maven, sem Claude).
+# - Manualmente (Actions → Evals → Run workflow): valida ou roda o agente nos casos e publica o placar.
+on:
+  pull_request:
+    paths:
+      - evals/**
+      - .github/workflows/evals.yml
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: "validar (só Maven) ou rodar (usa o Claude)"
+        type: choice
+        options: [validar, rodar]
+        default: validar
+      casos:
+        description: "Casos separados por espaço (vazio = todos)"
+        required: false
+        default: ""
+      modelo:
+        description: Modelo do agente
+        default: claude-sonnet-5-5
+      tentativas:
+        description: Tentativas por caso (pass@k)
+        default: "1"
+      max_turns:
+        description: Limite de turnos por tentativa
+        default: "40"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  evals:
+    name: ${{ inputs.acao == 'rodar' && 'Rodar evals' || 'Validar casos' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Validar os casos
+        if: inputs.acao != 'rodar'
+        env:
+          CASOS: ${{ inputs.casos }}
+        run: bash evals/validar.sh $CASOS
+
+      - uses: actions/setup-node@v4
+        if: inputs.acao == 'rodar'
+        with:
+          node-version: '22'
+
+      - name: Instalar Claude Code
+        if: inputs.acao == 'rodar'
+        run: npm install -g @anthropic-ai/claude-code
+
+      # Mesma escolha de credencial do agente dev, menos o WIF: a regra de federação só aceita o
+      # workflow agente-dev.yml. Só a credencial escolhida chega ao Claude.
+      - name: Rodar o agente nos casos
+        if: inputs.acao == 'rodar'
+        env:
+          CREDENCIAL: ${{ vars.AGENTE_CREDENCIAL }}
+          OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          CHAVE: ${{ secrets.ANTHROPIC_API_KEY }}
+          CASOS: ${{ inputs.casos }}
+          MODELO: ${{ inputs.modelo }}
+          TENTATIVAS: ${{ inputs.tentativas }}
+          MAX_TURNS: ${{ inputs.max_turns }}
+        run: |
+          if [ "$CREDENCIAL" = "chave" ] && [ -n "$CHAVE" ]; then
+            export ANTHROPIC_API_KEY="$CHAVE"
+          elif [ -n "$OAUTH" ]; then
+            export CLAUDE_CODE_OAUTH_TOKEN="$OAUTH"
+          elif [ -n "$CHAVE" ]; then
+            export ANTHROPIC_API_KEY="$CHAVE"
+          else
+            echo "::error::Configure o secret CLAUDE_CODE_OAUTH_TOKEN ou ANTHROPIC_API_KEY."
+            exit 1
+          fi
+          unset OAUTH CHAVE
+          bash evals/rodar.sh $CASOS
+
+      - name: Resultados
+        if: always() && inputs.acao == 'rodar'
+        uses: actions/upload-artifact@v4
+        with:
+          name: evals-${{ github.run_id }}
+          path: evals/resultados/
+          if-no-files-found: ignore

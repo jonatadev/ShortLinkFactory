@@ -1,0 +1,7 @@
+{
+  "id": "p02-limite-de-cliques",
+  "titulo": "Limite de cliques permite um clique a mais",
+  "tipo": "bug-plantado",
+  "regra": 5,
+  "dificuldade": "fácil"
+}

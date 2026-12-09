@@ -17,6 +17,7 @@ nav:
   - API: api.md
   - Como executar: executar.md
   - Fábrica de software: fabrica.md
+  - Evals: evals.md
   - Contribuindo: contribuindo.md
 
 theme:

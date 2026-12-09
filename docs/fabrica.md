@@ -62,7 +62,7 @@ Barram atalhos para "fazer o build passar":
 
 - `cobertura.minima` não pode cair e a regra `check` do JaCoCo não pode sumir;
 - nenhum arquivo de teste apagado, nenhum `@Disabled*` novo, e o número de testes não diminui;
-- PRs de agente (branch `agente/*`) não podem tocar em `.github/`, `scripts/` nem `CLAUDE.md`.
+- PRs de agente (branch `agente/*`) não podem tocar em `.github/`, `scripts/`, `evals/` nem `CLAUDE.md`.
 
 Os dois scripts rodam localmente:
 

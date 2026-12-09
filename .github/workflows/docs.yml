@@ -10,6 +10,7 @@ on:
       - mkdocs.yml
       - README.md
       - CLAUDE.md
+      - evals/README.md
       - src/main/**
       - pom.xml
       - .github/workflows/docs.yml
@@ -19,6 +20,7 @@ on:
       - mkdocs.yml
       - README.md
       - CLAUDE.md
+      - evals/README.md
       - src/main/**
       - pom.xml
       - .github/workflows/docs.yml

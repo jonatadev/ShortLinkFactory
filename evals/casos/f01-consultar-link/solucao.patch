@@ -1,0 +1,67 @@
+diff --git a/README.md b/README.md
+index a8d8ead..ba3f07e 100644
+--- a/README.md
++++ b/README.md
+@@ -45,6 +45,7 @@ disponíveis, prevalece o erro de expiração.
+ |--------|---------|----------|
+ | `POST` | `/api/links` | `201` + `Location` + corpo com `codigo` e `urlCurta` |
+ | `GET` | `/{codigo}` | `302` para a URL original |
++| `GET` | `/api/links/{codigo}` | `200` com os dados do link (não conta clique) |
+ | `GET` | `/api/links/{codigo}/stats` | `200` com as estatísticas |
+ | `GET` | `/api/openapi` | `200` com a especificação OpenAPI 3.1 |
+ | `GET` | `/actuator/health` | `200` `{"status":"UP"}` |
+diff --git a/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java b/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
+index d0e7882..1c158e6 100644
+--- a/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
++++ b/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
+@@ -105,6 +105,12 @@ public class ShortLinkService {
+         return paraLocation(link.getUrlOriginal());
+     }
+ 
++    /** Consulta um link sem redirecionar: não conta clique e vale para links indisponíveis. */
++    @Transactional(readOnly = true)
++    public ShortLink consultar(String codigo) {
++        return buscar(codigo);
++    }
++
+     /** Regra 7: total de cliques e cliques por dia no fuso America/Sao_Paulo. */
+     @Transactional(readOnly = true)
+     public EstatisticasResponse estatisticas(String codigo) {
+diff --git a/src/main/java/com/jonatas/shortlinkfactory/web/LinkController.java b/src/main/java/com/jonatas/shortlinkfactory/web/LinkController.java
+index b4b4449..7b12c0f 100644
+--- a/src/main/java/com/jonatas/shortlinkfactory/web/LinkController.java
++++ b/src/main/java/com/jonatas/shortlinkfactory/web/LinkController.java
+@@ -50,16 +50,28 @@ public class LinkController {
+             content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
+     @PostMapping
+     public ResponseEntity<LinkResponse> criar(@Valid @RequestBody CriarLinkRequest pedido) {
+-        ShortLink link = service.criar(pedido);
+-        String urlCurta = baseUrl + "/" + link.getCodigo();
+-        LinkResponse resposta = new LinkResponse(
++        LinkResponse resposta = paraResposta(service.criar(pedido));
++        return ResponseEntity.created(URI.create(resposta.urlCurta())).body(resposta);
++    }
++
++    @Operation(summary = "Consulta um link", description = "Não redireciona e não conta clique.")
++    @ApiResponse(responseCode = "200", description = "Dados do link")
++    @ApiResponse(responseCode = "404", description = "Código inexistente",
++            content = @Content(mediaType = PROBLEM, schema = @Schema(implementation = ProblemDetail.class)))
++    @GetMapping("/{codigo}")
++    public LinkResponse consultar(
++            @Parameter(description = "Código gerado ou alias", example = "promo") @PathVariable String codigo) {
++        return paraResposta(service.consultar(codigo));
++    }
++
++    private LinkResponse paraResposta(ShortLink link) {
++        return new LinkResponse(
+                 link.getCodigo(),
+-                urlCurta,
++                baseUrl + "/" + link.getCodigo(),
+                 link.getUrlOriginal(),
+                 link.getCriadoEm(),
+                 link.getExpiraEm(),
+                 link.getLimiteCliques());
+-        return ResponseEntity.created(URI.create(urlCurta)).body(resposta);
+     }
+ 
+     @Operation(summary = "Estatísticas de um link",

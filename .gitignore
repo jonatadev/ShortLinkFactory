@@ -23,3 +23,6 @@ Thumbs.db
 # Site de documentação (mkdocs)
 /site/
 docs/openapi.json
+
+# Resultados das rodadas de evals (diffs, logs, saída do Claude)
+evals/resultados/

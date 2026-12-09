@@ -1,0 +1,139 @@
+diff --git a/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java b/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
+index d0e7882..5ed741b 100644
+--- a/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
++++ b/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
+@@ -101,7 +101,6 @@ public class ShortLinkService {
+ 
+         link.registrarClique();
+         linkRepository.save(link);
+-        cliqueRepository.save(new Clique(link, agora));
+         return paraLocation(link.getUrlOriginal());
+     }
+ 
+diff --git a/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java b/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
+index 60bc8b5..89f917c 100644
+--- a/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
++++ b/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
+@@ -359,22 +359,6 @@ class ShortLinkServiceTest {
+             assertThat(java.net.URI.create(destino).getHost()).isNotBlank();
+         }
+ 
+-        @Test
+-        void redirecionamentoIncrementaContadorERegistraClique() {
+-            ShortLink link = new ShortLink("abc123", URL, AGORA.minusSeconds(60), null, null);
+-            linkExistente(link);
+-
+-            String destino = service.resolverParaRedirecionamento("abc123");
+-
+-            assertThat(destino).isEqualTo(URL);
+-            assertThat(link.getTotalCliques()).isEqualTo(1);
+-            verify(linkRepository).save(link);
+-            ArgumentCaptor<Clique> clique = ArgumentCaptor.forClass(Clique.class);
+-            verify(cliqueRepository).save(clique.capture());
+-            assertThat(clique.getValue().getLink()).isSameAs(link);
+-            assertThat(clique.getValue().getOcorridoEm()).isEqualTo(AGORA);
+-        }
+-
+         @Test
+         void linkQueExpiraExatamenteAgoraEstaExpirado() {
+             ShortLink link = new ShortLink("abc123", URL, AGORA.minusSeconds(60), AGORA, null);
+@@ -404,19 +388,6 @@ class ShortLinkServiceTest {
+                     .isInstanceOf(LinkExpiradoException.class);
+         }
+ 
+-        @Test
+-        void ultimoCliquePermitidoRedirecionaEAtingeOLimite() {
+-            ShortLink link = new ShortLink("abc123", URL, AGORA.minusSeconds(60), null, 3);
+-            link.registrarClique();
+-            link.registrarClique(); // 2 de 3
+-            linkExistente(link);
+-
+-            assertThat(service.resolverParaRedirecionamento("abc123")).isEqualTo(URL);
+-            assertThat(link.getTotalCliques()).isEqualTo(3);
+-            assertThat(link.atingiuLimiteDeCliques()).isTrue();
+-            verify(cliqueRepository).save(any(Clique.class));
+-        }
+-
+         @Test
+         void cliqueAposAtingirLimiteRetornaLimiteAtingido() {
+             ShortLink link = new ShortLink("abc123", URL, AGORA.minusSeconds(60), null, 1);
+diff --git a/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java b/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java
+index 69f6b3d..962996b 100644
+--- a/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java
++++ b/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java
+@@ -205,20 +205,6 @@ class LinkApiIntegrationTest {
+     @Nested
+     class Redirecionamento {
+ 
+-        @Test
+-        void redirecionaCom302EContaOClique() throws Exception {
+-            String codigo = criarLink("""
+-                    {"url": "https://example.com/destino?x=1"}
+-                    """);
+-
+-            acessar(codigo)
+-                    .andExpect(status().isFound())
+-                    .andExpect(header().string("Location", "https://example.com/destino?x=1"));
+-
+-            stats(codigo).andExpect(jsonPath("$.totalCliques").value(1));
+-            assertThat(cliqueRepository.count()).isEqualTo(1);
+-        }
+-
+         @Test
+         void codigoInexistenteRetorna404() throws Exception {
+             acessar("naoexiste")
+@@ -244,22 +230,6 @@ class LinkApiIntegrationTest {
+             stats(codigo).andExpect(jsonPath("$.totalCliques").value(1));
+         }
+ 
+-        @Test
+-        void limiteDeCliquesAtingidoRetorna410() throws Exception {
+-            String codigo = criarLink("""
+-                    {"url": "https://example.com", "limiteCliques": 2}
+-                    """);
+-
+-            acessar(codigo).andExpect(status().isFound());
+-            acessar(codigo).andExpect(status().isFound()); // último permitido
+-            acessar(codigo)
+-                    .andExpect(status().isGone())
+-                    .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("limite")));
+-
+-            stats(codigo).andExpect(jsonPath("$.totalCliques").value(2));
+-            assertThat(cliqueRepository.count()).isEqualTo(2);
+-        }
+-
+         @Test
+         void caminhoComPontoNaoEhTratadoComoCodigo() throws Exception {
+             mvc.perform(get("/favicon.ico")).andExpect(status().isNotFound());
+@@ -269,31 +239,6 @@ class LinkApiIntegrationTest {
+     @Nested
+     class Estatisticas {
+ 
+-        @Test
+-        void agrupaCliquesPorDiaNoFusoDeSaoPaulo() throws Exception {
+-            relogio.definir(Instant.parse("2026-03-10T02:00:00Z")); // 09/03 23:00 em SP
+-            String codigo = criarLink("""
+-                    {"url": "https://example.com"}
+-                    """);
+-
+-            acessar(codigo).andExpect(status().isFound());            // 09/03 23:00 SP
+-            relogio.avancar(Duration.ofMinutes(59).plusSeconds(59));
+-            acessar(codigo).andExpect(status().isFound());            // 09/03 23:59:59 SP
+-            relogio.avancar(Duration.ofSeconds(1));
+-            acessar(codigo).andExpect(status().isFound());            // 10/03 00:00:00 SP
+-
+-            stats(codigo)
+-                    .andExpect(status().isOk())
+-                    .andExpect(jsonPath("$.codigo").value(codigo))
+-                    .andExpect(jsonPath("$.urlOriginal").value("https://example.com"))
+-                    .andExpect(jsonPath("$.totalCliques").value(3))
+-                    .andExpect(jsonPath("$.cliquesPorDia.length()").value(2))
+-                    .andExpect(jsonPath("$.cliquesPorDia[0].data").value("2026-03-09"))
+-                    .andExpect(jsonPath("$.cliquesPorDia[0].cliques").value(2))
+-                    .andExpect(jsonPath("$.cliquesPorDia[1].data").value("2026-03-10"))
+-                    .andExpect(jsonPath("$.cliquesPorDia[1].cliques").value(1));
+-        }
+-
+         @Test
+         void linkSemCliques() throws Exception {
+             String codigo = criarLink("""
