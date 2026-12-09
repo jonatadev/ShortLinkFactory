@@ -21,7 +21,9 @@ Para cada tentativa, `evals/rodar.sh`:
 
 1. Exporta o código com `git archive`, **sem** a pasta `evals/` e **sem** o histórico do projeto
    (que contém os testes ocultos e as correções originais), aplica o `bug.patch` e cria um
-   repositório novo com um único commit.
+   repositório novo com um único commit. A camada formal (`formal/` e o `ConformidadeLeanTest`)
+   também fica de fora: ela pega os seis bugs plantados, e o banco precisa de uma suíte que comece
+   verde com o bug.
 2. Roda o Claude Code com o **mesmo prompt e as mesmas ferramentas** do agente dev, sem MCP e sem
    as configurações do usuário (`--setting-sources project --strict-mcp-config`).
 3. Commita o que o agente mudou e roda as guardas (`AGENTE=true`).

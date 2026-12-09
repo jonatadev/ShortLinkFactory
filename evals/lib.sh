@@ -38,7 +38,10 @@ preparar_espaco() {
   local caso="$1" destino="$2" modo="${3:-bug}"
   rm -rf "$destino"; mkdir -p "$destino"
   git -C "$RAIZ" archive HEAD | tar -x -C "$destino"
-  rm -rf "$destino/evals"
+  # Sem evals/ (testes ocultos) e sem a camada formal: o ConformidadeLeanTest pega os bugs
+  # plantados, e a premissa do banco é que a suíte começa verde com o bug.
+  rm -rf "$destino/evals" "$destino/formal" "$destino/src/test/resources/conformidade" \
+    "$destino/src/test/java/com/jonatas/shortlinkfactory/service/ConformidadeLeanTest.java"
   (
     cd "$destino"
     git init -q -b main

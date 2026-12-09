@@ -1,0 +1,57 @@
+name: Formal
+
+# Especificação formal em Lean (formal/):
+# - prova todos os teoremas das regras (`lake build --wfail` falha com `sorry` ou aviso);
+# - regenera os vetores de conformidade e falha se o JSON versionado divergir do modelo.
+# O ConformidadeLeanTest (Java) que lê esses vetores roda no `mvn verify` do CI.
+# Roda em todo PR (sem filtro de caminho) para poder ser uma verificação obrigatória.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: formal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lean:
+    name: Provas Lean
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: formal
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache do Lean
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.elan
+            formal/.lake
+          key: lean-${{ hashFiles('formal/lean-toolchain') }}-${{ hashFiles('formal/**/*.lean', 'formal/lakefile.toml') }}
+          restore-keys: lean-${{ hashFiles('formal/lean-toolchain') }}-
+
+      - name: Instalar o Lean (elan)
+        run: |
+          if [ ! -x "$HOME/.elan/bin/lake" ]; then
+            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Provar os teoremas
+        run: lake build --wfail
+
+      - name: Conferir os vetores de conformidade
+        run: |
+          lake exe vetores > ../src/test/resources/conformidade/vetores.json
+          if ! git diff --exit-code -- ../src/test/resources/conformidade/vetores.json; then
+            echo "::error::Os vetores versionados divergem do modelo. Rode 'cd formal && lake exe vetores > ../src/test/resources/conformidade/vetores.json' e commite."
+            exit 1
+          fi

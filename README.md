@@ -36,6 +36,9 @@ issue → agente abre PR → CI (mvn verify) + revisão → deploy em staging lo
 Regras complementares: `limiteCliques`, quando informado, deve ser ≥ 1, e `expiraEm`, quando
 informado, deve estar no futuro (`400`). Se o link estiver expirado **e** sem cliques
 disponíveis, prevalece o erro de expiração.
+
+As regras 2, 4, 5, 6 e 7 têm **especificação formal em Lean 4**, com teoremas provados e um teste
+de conformidade que obriga o Java a seguir o modelo: veja [`formal/`](https://github.com/jonatadev/ShortLinkFactory/tree/main/formal).
 <!-- --8<-- [end:regras] -->
 
 ## Endpoints

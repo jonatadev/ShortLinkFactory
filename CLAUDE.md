@@ -14,7 +14,9 @@ Fluxo esperado para um bug:
 
 Funcionalidades novas também chegam com testes. Não apague nem enfraqueça um teste
 existente para fazer o build passar. Se uma regra de negócio mudou de verdade, atualize o
-teste **e** a tabela de regras no README no mesmo PR.
+teste **e** a tabela de regras no README no mesmo PR. Se a regra tem especificação formal
+(regras 2, 4, 5, 6 e 7), atualize também o modelo, os teoremas e os vetores em `formal/`
+(veja `formal/README.md`); essa parte é de humanos.
 
 ## Comandos
 
@@ -28,6 +30,8 @@ docker compose down -v                       # derruba o staging
 scripts/guardas.sh origin/main               # guardas da fábrica contra a main
 scripts/prova-vermelho-verde.sh origin/main  # prova vermelho→verde contra a main
 evals/validar.sh                             # confere os casos do banco de bugs (sem Claude)
+cd formal && lake build --wfail              # prova os teoremas das regras (Lean 4, via elan)
+cd formal && lake exe vetores > ../src/test/resources/conformidade/vetores.json  # regenera os vetores
 ```
 
 Relatórios: `target/surefire-reports/` (testes) e `target/site/jacoco/index.html` (cobertura).
@@ -77,7 +81,7 @@ Além do `mvn verify`, todo PR passa por (detalhes em `docs/fabrica.md`):
 - **Gitleaks**: nenhum segredo (chave, token, senha) no código nem no histórico. Nunca commite
   credenciais, nem em testes ou exemplos: use placeholders como `fdrl_...` ou `sk-ant-...`.
 - **Arquivos reservados a humanos**: PRs de agente (branch `agente/*`) não podem alterar
-  `.github/`, `scripts/`, `evals/` nem `CLAUDE.md`.
+  `.github/`, `scripts/`, `evals/`, `formal/` (com os vetores e o `ConformidadeLeanTest`) nem `CLAUDE.md`.
 
 ## Antes de abrir um PR
 

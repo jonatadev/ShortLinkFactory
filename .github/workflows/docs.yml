@@ -11,6 +11,7 @@ on:
       - README.md
       - CLAUDE.md
       - evals/README.md
+      - formal/README.md
       - src/main/**
       - pom.xml
       - .github/workflows/docs.yml
@@ -21,6 +22,7 @@ on:
       - README.md
       - CLAUDE.md
       - evals/README.md
+      - formal/README.md
       - src/main/**
       - pom.xml
       - .github/workflows/docs.yml
