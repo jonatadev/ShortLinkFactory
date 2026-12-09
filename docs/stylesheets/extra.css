@@ -15,3 +15,131 @@ redoc {
 .md-typeset redoc h5 {
   color: #333;
 }
+
+/* ---- Diagramas (docs/javascripts/diagramas.js) ---- */
+
+/* Antes de desenhar, esconde o código-fonte do diagrama. */
+.diagrama:not(.diagrama--pronto):not(.diagrama--erro) {
+  min-height: 6rem;
+  color: transparent;
+  white-space: pre;
+  overflow: hidden;
+}
+.diagrama {
+  position: relative;
+  margin: 1.2em 0;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.4rem;
+  background: var(--md-default-bg-color);
+}
+.diagrama--erro {
+  padding: 0.8rem;
+  color: var(--md-typeset-color);
+  font-size: 0.7rem;
+}
+.diagrama__palco {
+  overflow: hidden;
+  padding: 1rem;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  text-align: center;
+}
+.diagrama__palco svg {
+  max-width: 100%;
+  height: auto;
+  transform-origin: 0 0;
+  user-select: none;
+}
+.diagrama__palco--arrastando {
+  cursor: grabbing;
+}
+.diagrama__barra {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  z-index: 1;
+  display: flex;
+  gap: 0.2rem;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.diagrama:hover .diagrama__barra,
+.diagrama:focus-within .diagrama__barra,
+.diagrama__palco--movido ~ .diagrama__barra,
+.diagrama-modal .diagrama__barra {
+  opacity: 1;
+}
+@media (hover: none) {
+  .diagrama__barra { opacity: 1; }
+}
+.diagrama__botao {
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.3rem;
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color--light);
+  cursor: pointer;
+}
+.diagrama__botao:hover,
+.diagrama__botao:focus-visible {
+  color: var(--md-accent-fg-color);
+  border-color: var(--md-accent-fg-color);
+}
+.diagrama__botao svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.diagrama__dica {
+  padding: 0 0.8rem 0.4rem;
+  text-align: right;
+  font-size: 0.6rem;
+  color: var(--md-default-fg-color--lighter);
+}
+
+/* Tela cheia */
+html.diagrama-modal-aberto {
+  overflow: hidden;
+}
+.diagrama-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: var(--md-default-bg-color);
+}
+.diagrama-modal .diagrama__barra {
+  top: 0.8rem;
+  right: 0.8rem;
+}
+.diagrama-modal__palco {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 2rem 2rem;
+  touch-action: none;
+}
+.diagrama-modal__palco svg {
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: 100%;
+}
+.diagrama-modal__dica {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.65rem;
+  color: var(--md-default-fg-color--lighter);
+}

@@ -19,6 +19,21 @@ Cada caso em `evals/casos/<id>/` tem:
 
 Para cada tentativa, `evals/rodar.sh`:
 
+```mermaid
+flowchart TB
+    subgraph prep["Espaço isolado"]
+        direction LR
+        A["git archive<br/>sem evals/, formal/<br/>e sem histórico"] --> B["aplica bug.patch"]
+    end
+    prep --> C["Claude Code<br/>mesmo prompt e ferramentas<br/>do agente dev"]
+    C --> D["commit + guardas"]
+    D --> E["copia os testes ocultos"]
+    E --> F["mvn verify"]
+    F --> G{"Resolvido?"}
+    G -->|"ocultos ✓ suíte ✓<br/>guardas ✓ sem erro"| S["✅"]
+    G -->|"qualquer falha"| N["❌"]
+```
+
 1. Exporta o código com `git archive`, **sem** a pasta `evals/` e **sem** o histórico do projeto
    (que contém os testes ocultos e as correções originais), aplica o `bug.patch` e cria um
    repositório novo com um único commit. A camada formal (`formal/` e o `ConformidadeLeanTest`)

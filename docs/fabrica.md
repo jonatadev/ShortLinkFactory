@@ -4,11 +4,31 @@ Este repositório simula uma fábrica de software em que agentes de IA pegam iss
 correção com teste e abrem PRs. Os testes são o critério de aceite: nada entra sem provar que
 funciona.
 
-```
-Issue ──label agente:pronto──► Agente dev ──► PR ──► CI: mvn verify
-                                                        Guardas
-                                                        Prova vermelho→verde
-                                                   ──► revisão e merge (humano, por enquanto)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor H as Humano
+    participant GH as GitHub
+    participant WF as agente-dev.yml
+    participant C as Claude Code
+    participant CI as Verificações
+    H->>GH: label agente:pronto na issue
+    GH->>WF: dispara o workflow
+    WF->>GH: label agente:em-andamento
+    WF->>C: claude -p (prompt dev.md + issue)
+    loop até o teste passar
+        C->>C: teste que falha → correção → mvn verify
+    end
+    alt mudança pronta
+        C-->>WF: arquivos alterados + .agente/pr.md
+        WF->>WF: commit + guardas locais
+        WF->>GH: push agente/issue-N e PR (label agente)
+        GH->>CI: mvn verify, guardas, prova, Gitleaks, Lean
+        CI-->>H: tudo verde: revisão e merge
+    else sem solução segura
+        C-->>WF: .agente/sem-mudanca.md
+        WF->>GH: comentário + label precisa-humano
+    end
 ```
 
 ## Fases
@@ -87,6 +107,20 @@ A `main` só recebe mudanças por PR, com os checks `mvn verify`, `Guardas`,
 `Prova vermelho→verde`, `Gitleaks` e `Provas Lean` (a especificação formal em `formal/`) passando. Force push e exclusão da branch estão bloqueados.
 
 ## Labels
+
+```mermaid
+stateDiagram-v2
+    state "agente:pronto" as pronto
+    state "agente:em-andamento" as andamento
+    state "agente:pr-aberto" as pr
+    state "precisa-humano" as humano
+    [*] --> pronto: humano libera a issue
+    pronto --> andamento: workflow começa
+    andamento --> pr: PR aberto
+    andamento --> humano: recusa, desistência ou erro
+    humano --> pronto: humano esclarece a issue
+    pr --> [*]: merge
+```
 
 | Label | Significado |
 |-------|-------------|

@@ -49,6 +49,10 @@ theme:
 extra_css:
   - stylesheets/extra.css
 
+extra_javascript:
+  - path: javascripts/diagramas.js
+    type: module
+
 plugins:
   - search:
       lang: pt
@@ -69,9 +73,11 @@ markdown_extensions:
       check_paths: true
   - pymdownx.superfences:
       custom_fences:
+        # Diagramas desenhados por docs/javascripts/diagramas.js (com zoom e tela cheia), e não
+        # pelo Mermaid embutido do Material, que não tem zoom.
         - name: mermaid
-          class: mermaid
-          format: !!python/name:pymdownx.superfences.fence_code_format
+          class: diagrama
+          format: !!python/name:pymdownx.superfences.fence_div_format
 
 # Links quebrados ou para arquivos fora de docs/ fazem o build --strict falhar.
 validation:
