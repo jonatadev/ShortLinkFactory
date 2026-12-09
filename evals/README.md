@@ -67,6 +67,12 @@ regra de federação só aceita o workflow do agente dev.
 Os resultados ficam em `evals/resultados/<rodada>.jsonl` (uma linha por tentativa), com o resumo em
 `<rodada>.md` e, por tentativa, o diff do agente, o log do Maven, o das guardas e a saída do Claude.
 
+**Credencial local:** o `rodar.sh` usa a mesma credencial do `claude` da máquina (veja
+`claude auth status`). Se ela for uma conta do Console sem crédito, a API responde
+`Credit balance is too low` e a rodada é interrompida no primeiro caso. Para usar a assinatura,
+exporte o token gerado por `claude setup-token` em `CLAUDE_CODE_OAUTH_TOKEN` antes de rodar, ou
+use o workflow no GitHub.
+
 **Custo:** cada tentativa consome uso do Claude (com a assinatura, dos seus limites; com a chave da
 API, crédito). O valor em dólar do resumo é a estimativa do Claude Code. Comece com poucos casos.
 

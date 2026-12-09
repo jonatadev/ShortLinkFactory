@@ -78,6 +78,15 @@ for caso in $(listar_casos "$@"); do
     desistiu=false
     [[ -f "$ws/.agente/sem-mudanca.md" ]] && desistiu=true
 
+    # Erro de credencial ou de crédito (4xx da API) vale para todas as tentativas: para a rodada
+    # em vez de gastar tempo falhando caso a caso.
+    status_api=$(campo "$ws/.agente/resultado.json" api_error_status)
+    if [[ "$status_api" =~ ^4[0-9][0-9]$ && "$status_api" != "429" ]]; then
+      echo "::error::A API recusou a chamada (HTTP $status_api): $(campo "$ws/.agente/resultado.json" result)" >&2
+      echo "Rodada interrompida: confira a credencial do Claude (veja evals/README.md)." >&2
+      exit 1
+    fi
+
     # O que o agente mudou vira um commit, para as guardas compararem com o estado inicial.
     (cd "$ws" && git add -A && git commit -q --allow-empty -m "agente")
     git -C "$ws" diff HEAD~1 HEAD > "$DETALHES/$nome.diff"
