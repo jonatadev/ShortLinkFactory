@@ -1,0 +1,34 @@
+# Ambiente de "staging" local da fábrica de software.
+#   docker compose up -d --build
+name: shortlinkfactory-staging
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: shortlinkfactory
+      POSTGRES_USER: shortlink
+      POSTGRES_PASSWORD: shortlink
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shortlink -d shortlinkfactory"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/shortlinkfactory
+      DB_USER: shortlink
+      DB_PASSWORD: shortlink
+      APP_BASE_URL: http://localhost:${APP_PORT:-8080}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+
+volumes:
+  dbdata:
