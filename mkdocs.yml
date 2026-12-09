@@ -19,6 +19,7 @@ nav:
   - Fábrica de software: fabrica.md
   - Evals: evals.md
   - Especificação formal: formal.md
+  - Roadmap: roadmap.md
   - Contribuindo: contribuindo.md
 
 theme:
@@ -67,6 +68,8 @@ markdown_extensions:
   - pymdownx.details
   - pymdownx.highlight
   - pymdownx.inlinehilite
+  - pymdownx.tasklist:
+      custom_checkbox: true
   - pymdownx.snippets:
       # As páginas incluem trechos do README.md e do CLAUDE.md (fonte única do conteúdo).
       base_path: ["."]
