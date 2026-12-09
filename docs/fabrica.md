@@ -110,7 +110,7 @@ Os segredos ficam no GitHub e quem configura é você. O agente nunca os vê.
    | Peça | Configuração |
    |------|--------------|
    | Emissor | `github-actions`, `https://token.actions.githubusercontent.com`, OIDC discovery |
-   | Subject pattern | `repo:jonatadev/ShortLinkFactory:ref:refs/heads/main` |
+   | Subject pattern | `repo:jonatadev@9356143/ShortLinkFactory@1489215029:ref:refs/heads/main` (formato imutável do GitHub: `dono@id/repo@id`; confira com `gh api repos/jonatadev/ShortLinkFactory/actions/oidc/customization/sub`) |
    | Claims | `repository_owner_id` = `9356143`; `job_workflow_ref` = `jonatadev/ShortLinkFactory/.github/workflows/agente-dev.yml@refs/heads/main` |
    | CEL | `claims.event_name in ["issues", "workflow_dispatch"]` |
    | Escopo / duração | `workspace:inference` / 10 minutos |

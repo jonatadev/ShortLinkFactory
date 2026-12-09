@@ -64,6 +64,12 @@ status=$(tail -n1 <<<"$resposta")
 if [[ "$status" != "200" ]]; then
   echo "::error::A troca de token WIF falhou (HTTP ${status}). Veja o motivo em Console > Workload identity > History."
   head -n -1 <<<"$resposta" | jq -c '.error // .' >&2 || true
+  # Os claims não são segredo e são o que a regra compara: mostrar ajuda a achar a divergência.
+  # (O token em si não é exibido; ele já foi usado e vale poucos minutos.)
+  echo "Claims do token do GitHub (compare com a regra de federação):" >&2
+  jq -rR 'split(".")[1] | gsub("-";"+") | gsub("_";"/") | @base64d | fromjson
+          | {iss, sub, aud, event_name, ref, job_workflow_ref, repository_owner, repository_owner_id, repository_id}' \
+    < "$JWT" >&2 || true
   exit 1
 fi
 head -n -1 <<<"$resposta" | jq -r '"    OK: escopo \(.scope), expira em \(.expires_in)s"'
