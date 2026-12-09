@@ -1,5 +1,17 @@
 # ShortLinkFactory
 
+[![CI](https://github.com/jonatadev/ShortLinkFactory/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jonatadev/ShortLinkFactory/actions/workflows/ci.yml)
+[![Provas Lean](https://github.com/jonatadev/ShortLinkFactory/actions/workflows/formal.yml/badge.svg?branch=main)](https://github.com/jonatadev/ShortLinkFactory/actions/workflows/formal.yml)
+[![Docs](https://github.com/jonatadev/ShortLinkFactory/actions/workflows/docs.yml/badge.svg?branch=main)](https://jonatadev.github.io/ShortLinkFactory/)
+[![Cobertura mínima](https://img.shields.io/badge/cobertura_m%C3%ADnima-80%25-brightgreen)](pom.xml)
+[![Gitleaks](https://img.shields.io/badge/segredos-Gitleaks-blue)](https://github.com/jonatadev/ShortLinkFactory/actions/workflows/ci.yml)
+<br>
+[![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
+[![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot-3.5-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Lean 4](https://img.shields.io/badge/Lean-4-1f2a44)](formal/README.md)
+[![Agente: Claude Code](https://img.shields.io/badge/agente-Claude_Code-D97757?logo=claude&logoColor=white)](docs/fabrica.md)
+[![Documentação](https://img.shields.io/badge/docs-GitHub_Pages-526CFE?logo=materialformkdocs&logoColor=white)](https://jonatadev.github.io/ShortLinkFactory/)
+
 📖 **Documentação:** https://jonatadev.github.io/ShortLinkFactory/
 
 <!-- --8<-- [start:visao-geral] -->
@@ -8,8 +20,14 @@ com agentes de IA**. O encurtador é propositalmente simples: o que importa é t
 negócio claras e uma suíte de testes confiável, porque são os testes que dizem à fábrica se
 uma correção funcionou.
 
-```
-issue → agente abre PR → CI (mvn verify) + revisão → deploy em staging local → smoke test
+```mermaid
+flowchart LR
+    I["Issue"] --> A["Agente dev<br/>Claude Code"]
+    A --> P["Pull request"]
+    P --> C{"Verificações<br/>obrigatórias"}
+    C --> R["Revisão humana"]
+    R --> M[("main")]
+    M --> S["Staging local<br/>+ smoke test"]
 ```
 <!-- --8<-- [end:visao-geral] -->
 
