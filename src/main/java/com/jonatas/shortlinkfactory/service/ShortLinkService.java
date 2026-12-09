@@ -1,6 +1,8 @@
 package com.jonatas.shortlinkfactory.service;
 
+import java.net.IDN;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.net.URISyntaxException;
 import java.time.Clock;
 import java.time.Instant;
@@ -11,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -42,6 +45,8 @@ public class ShortLinkService {
     static final Set<String> ALIASES_RESERVADOS = Set.of("api", "actuator", "error");
 
     static final int TAMANHO_MAXIMO_URL = 2048;
+    private static final Pattern URL_HTTP =
+            Pattern.compile("^(https?)://([^/?#]*)(.*)$", Pattern.CASE_INSENSITIVE);
     static final int MAX_TENTATIVAS_GERACAO = 5;
 
     private final ShortLinkRepository linkRepository;
@@ -97,7 +102,7 @@ public class ShortLinkService {
         link.registrarClique();
         linkRepository.save(link);
         cliqueRepository.save(new Clique(link, agora));
-        return link.getUrlOriginal();
+        return paraLocation(link.getUrlOriginal());
     }
 
     /** Regra 7: total de cliques e cliques por dia no fuso America/Sao_Paulo. */
@@ -135,17 +140,73 @@ public class ShortLinkService {
         if (url == null || url.isBlank() || url.length() > TAMANHO_MAXIMO_URL) {
             throw new UrlInvalidaException(url);
         }
-        URI uri;
+        if (paraLocation(url) == null) {
+            throw new UrlInvalidaException(url);
+        }
+    }
+
+    /**
+     * Converte a URL para uma forma válida em um cabeçalho Location: codifica em
+     * percentual caracteres como | { } e não-ASCII, e converte o host IDN para punycode.
+     * Devolve null se a URL não for http/https absoluta com host.
+     */
+    static String paraLocation(String url) {
+        if (url == null) {
+            return null;
+        }
+        for (int i = 0; i < url.length(); i++) {
+            char c = url.charAt(i);
+            if (Character.isWhitespace(c) || Character.isISOControl(c)) {
+                return null;
+            }
+        }
+        Matcher m = URL_HTTP.matcher(url);
+        if (!m.matches()) {
+            return null;
+        }
+        String autoridade = m.group(2);
+        int arroba = autoridade.lastIndexOf('@');
+        String info = autoridade.substring(0, arroba + 1);
+        String host = autoridade.substring(arroba + 1);
+        String porta = "";
+        int doisPontos = host.lastIndexOf(':');
+        if (doisPontos >= 0 && host.indexOf(']') < doisPontos) {
+            porta = host.substring(doisPontos);
+            host = host.substring(0, doisPontos);
+        }
+        if (host.isBlank()) {
+            return null;
+        }
+        if (!host.startsWith("[")) {
+            try {
+                host = IDN.toASCII(host, IDN.ALLOW_UNASSIGNED);
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+        String normalizada = m.group(1) + "://" + codificar(info) + host + porta + codificar(m.group(3));
         try {
-            uri = new URI(url);
+            URI uri = new URI(normalizada);
+            if (uri.getHost() == null || uri.getHost().isBlank()) {
+                return null;
+            }
         } catch (URISyntaxException e) {
-            throw new UrlInvalidaException(url);
+            return null;
         }
-        String esquema = uri.getScheme();
-        boolean esquemaValido = "http".equalsIgnoreCase(esquema) || "https".equalsIgnoreCase(esquema);
-        if (!esquemaValido || uri.getHost() == null || uri.getHost().isBlank()) {
-            throw new UrlInvalidaException(url);
+        return normalizada;
+    }
+
+    private static String codificar(String texto) {
+        StringBuilder sb = new StringBuilder();
+        for (byte b : texto.getBytes(StandardCharsets.UTF_8)) {
+            int c = b & 0xFF;
+            if (c > 0x7E || "|{}^`\\\"<>".indexOf(c) >= 0) {
+                sb.append('%').append(String.format("%02X", c));
+            } else {
+                sb.append((char) c);
+            }
         }
+        return sb.toString();
     }
 
     private void validarLimiteCliques(Integer limiteCliques) {

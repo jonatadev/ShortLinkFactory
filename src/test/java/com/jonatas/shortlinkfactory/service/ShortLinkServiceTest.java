@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -88,6 +89,22 @@ class ShortLinkServiceTest {
                 "HTTPS://EXAMPLE.COM"
         })
         void aceitaUrlsHttpEHttps(String url) {
+            when(geradorDeCodigo.gerar()).thenReturn("abc123");
+            saveDevolveOProprioLink();
+
+            ShortLink link = service.criar(pedido(url));
+
+            assertThat(link.getUrlOriginal()).isEqualTo(url);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+                "https://example.com/busca?filtro=a|b",
+                "https://example.com/produtos?ids={1,2}",
+                "https://münchen.de/",
+                "https://example.com/caminho/ação"
+        })
+        void aceitaUrlsComCaracteresNaoCodificadosEDominioIdn(String url) {
             when(geradorDeCodigo.gerar()).thenReturn("abc123");
             saveDevolveOProprioLink();
 
@@ -301,6 +318,22 @@ class ShortLinkServiceTest {
 
             assertThatThrownBy(() -> service.resolverParaRedirecionamento("nada"))
                     .isInstanceOf(LinkNaoEncontradoException.class);
+        }
+
+        @ParameterizedTest
+        @CsvSource(delimiter = ' ', value = {
+                "https://example.com/busca?filtro=a|b https://example.com/busca?filtro=a%7Cb",
+                "https://example.com/produtos?ids={1,2} https://example.com/produtos?ids=%7B1,2%7D",
+                "https://münchen.de/ https://xn--mnchen-3ya.de/"
+        })
+        void devolveDestinoValidoParaLocation(String original, String esperado) {
+            ShortLink link = new ShortLink("abc123", original, AGORA.minusSeconds(60), null, null);
+            linkExistente(link);
+
+            String destino = service.resolverParaRedirecionamento("abc123");
+
+            assertThat(destino).isEqualTo(esperado);
+            assertThat(java.net.URI.create(destino).getHost()).isNotBlank();
         }
 
         @Test
