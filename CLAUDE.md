@@ -73,6 +73,8 @@ Além do `mvn verify`, todo PR passa por (detalhes em `docs/fabrica.md`):
   só de refatoração usam a label `refatoracao`.
 - **Guardas** (`scripts/guardas.sh`): `cobertura.minima` não cai, nenhum teste é apagado ou
   recebe `@Disabled`, e o número de testes não diminui.
+- **Gitleaks**: nenhum segredo (chave, token, senha) no código nem no histórico. Nunca commite
+  credenciais, nem em testes ou exemplos: use placeholders como `fdrl_...` ou `sk-ant-...`.
 - **Arquivos reservados a humanos**: PRs de agente (branch `agente/*`) não podem alterar
   `.github/`, `scripts/` nem `CLAUDE.md`.
 

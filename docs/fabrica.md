@@ -72,6 +72,19 @@ AGENTE=true scripts/guardas.sh origin/main
 scripts/prova-vermelho-verde.sh origin/main
 ```
 
+### Gitleaks
+
+O job `Gitleaks` do CI procura segredos (chaves de API, tokens, senhas) no código **e em todo o
+histórico do git**, em cada PR e em cada push na `main`. Um segredo apagado num commit posterior
+continua exposto no histórico, por isso a varredura é completa. Se o Gitleaks encontrar algo, o
+job falha e comenta no PR a linha suspeita. Nesse caso, **revogue o segredo** antes de corrigir o
+código: num repositório público, ele já deve ser considerado vazado.
+
+### Proteção da `main`
+
+A `main` só recebe mudanças por PR, com os checks `mvn verify`, `Guardas`,
+`Prova vermelho→verde` e `Gitleaks` passando. Force push e exclusão da branch estão bloqueados.
+
 ## Labels
 
 | Label | Significado |
