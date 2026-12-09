@@ -112,6 +112,11 @@ src/main/java/com/jonatas/shortlinkfactory/
 
 ## Fábrica de software
 
+Como a fábrica funciona, as fases e a configuração estão em [docs/fabrica.md](docs/fabrica.md).
+Resumo: uma issue com a label `agente:pronto` aciona um agente que escreve a correção e o teste
+e abre um PR. O CI aceita o PR só se `mvn verify` passar, se as **guardas** não detectarem
+atalhos e se a **prova vermelho→verde** mostrar que o teste novo falhava sem a correção.
+
 > Seção a ser preenchida com as métricas da simulação (issues abertas, PRs gerados,
 > taxa de aprovação no CI, retrabalho, tempo de issue até staging etc.).
 

@@ -25,6 +25,8 @@ mvn test -Dtest='ShortLinkServiceTest$Redirecionamento'   # um grupo @Nested
 docker compose up -d --build                 # staging local (app + PostgreSQL) em :8080
 scripts/smoke-test.sh                        # verificação pós-deploy do staging
 docker compose down -v                       # derruba o staging
+scripts/guardas.sh origin/main               # guardas da fábrica contra a main
+scripts/prova-vermelho-verde.sh origin/main  # prova vermelho→verde contra a main
 ```
 
 Relatórios: `target/surefire-reports/` (testes) e `target/site/jacoco/index.html` (cobertura).
@@ -62,9 +64,23 @@ Relatórios: `target/surefire-reports/` (testes) e `target/site/jacoco/index.htm
 - Cobertura mínima de 80% (linhas e branches) em `service` e `domain`, verificada pelo JaCoCo
   no `mvn verify`. Não reduza `cobertura.minima` no `pom.xml`.
 
+## Verificações automáticas dos PRs
+
+Além do `mvn verify`, todo PR passa por (detalhes em `docs/fabrica.md`):
+
+- **Prova vermelho→verde** (`scripts/prova-vermelho-verde.sh`): se `src/main` mudou, os testes
+  alterados no PR precisam **falhar** contra o código da base e **passar** com a mudança. PRs
+  só de refatoração usam a label `refatoracao`.
+- **Guardas** (`scripts/guardas.sh`): `cobertura.minima` não cai, nenhum teste é apagado ou
+  recebe `@Disabled`, e o número de testes não diminui.
+- **Arquivos reservados a humanos**: PRs de agente (branch `agente/*`) não podem alterar
+  `.github/`, `scripts/` nem `CLAUDE.md`.
+
 ## Antes de abrir um PR
 
 - [ ] `mvn verify` verde localmente
-- [ ] teste novo que falhava antes da mudança (se for correção)
+- [ ] teste novo que falhava antes da mudança (se for correção); confira com
+      `scripts/prova-vermelho-verde.sh origin/main`
+- [ ] `scripts/guardas.sh origin/main` sem violações
 - [ ] README atualizado se uma regra ou endpoint mudou
 - [ ] mudanças de infraestrutura validadas com `scripts/smoke-test.sh`

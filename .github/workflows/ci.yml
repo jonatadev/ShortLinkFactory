@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -37,3 +38,40 @@ jobs:
             target/surefire-reports/
             target/site/jacoco/
           if-no-files-found: ignore
+
+  guardas:
+    name: Guardas
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cobertura, testes apagados/desabilitados e arquivos reservados
+        env:
+          AGENTE: ${{ startsWith(github.head_ref, 'agente/') }}
+        run: bash scripts/guardas.sh "origin/${{ github.base_ref }}" HEAD
+
+  prova:
+    name: Prova vermelho→verde
+    if: github.event_name == 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Testes novos falham sem a mudança e passam com ela
+        env:
+          PULAR_PROVA: ${{ contains(github.event.pull_request.labels.*.name, 'refatoracao') }}
+        run: bash scripts/prova-vermelho-verde.sh "origin/${{ github.base_ref }}" HEAD

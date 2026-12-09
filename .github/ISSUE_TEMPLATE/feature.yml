@@ -1,0 +1,25 @@
+name: Funcionalidade
+description: Uma regra ou endpoint novo.
+labels: [feature]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Descreva o comportamento esperado de forma testável.
+        Quando estiver pronta para o agente, adicione a label `agente:pronto`.
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+      description: Que problema isto resolve?
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Critérios de aceite
+      description: Um item por comportamento verificável (viram testes).
+      placeholder: |
+        - Dado ..., quando ..., então ...
+    validations:
+      required: true
