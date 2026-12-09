@@ -84,7 +84,7 @@ código: num repositório público, ele já deve ser considerado vazado.
 ### Proteção da `main`
 
 A `main` só recebe mudanças por PR, com os checks `mvn verify`, `Guardas`,
-`Prova vermelho→verde` e `Gitleaks` passando. Force push e exclusão da branch estão bloqueados.
+`Prova vermelho→verde`, `Gitleaks` e `Provas Lean` (a especificação formal em `formal/`) passando. Force push e exclusão da branch estão bloqueados.
 
 ## Labels
 
