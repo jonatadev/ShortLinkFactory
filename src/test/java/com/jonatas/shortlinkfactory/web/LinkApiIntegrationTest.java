@@ -119,6 +119,28 @@ class LinkApiIntegrationTest {
         }
 
         @Test
+        void urlComPipeNaQueryEhCriadaERedirecionaCodificada() throws Exception {
+            String codigo = criarLink("""
+                    {"url": "https://example.com/busca?filtro=a|b"}
+                    """);
+
+            acessar(codigo)
+                    .andExpect(status().isFound())
+                    .andExpect(header().string("Location", "https://example.com/busca?filtro=a%7Cb"));
+        }
+
+        @Test
+        void hostComEszettRetorna400ComProblemDetail() throws Exception {
+            criar("""
+                    {"url": "https://straße.de/"}
+                    """)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                    .andExpect(jsonPath("$.status").value(400))
+                    .andExpect(jsonPath("$.type").value("urn:shortlinkfactory:erro:requisicao-invalida"));
+        }
+
+        @Test
         void urlAusenteRetorna400() throws Exception {
             criar("{}")
                     .andExpect(status().isBadRequest())

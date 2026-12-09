@@ -114,6 +114,29 @@ class ShortLinkServiceTest {
         }
 
         @ParameterizedTest
+        @ValueSource(strings = {
+                "https://straße.de/",
+                "https://ταςτ.gr/",
+                "https://exam‍ple.com/",
+                "https://exam‌ple.com/"
+        })
+        void rejeitaHostComCaracteresQueOIdna2003Troca(String url) {
+            assertThatThrownBy(() -> service.criar(pedido(url)))
+                    .isInstanceOf(UrlInvalidaException.class);
+            verify(linkRepository, never()).save(any());
+        }
+
+        @Test
+        void aceitaEszettNoCaminho() {
+            when(geradorDeCodigo.gerar()).thenReturn("abc123");
+            saveDevolveOProprioLink();
+
+            ShortLink link = service.criar(pedido("https://example.com/straße"));
+
+            assertThat(link.getUrlOriginal()).isEqualTo("https://example.com/straße");
+        }
+
+        @ParameterizedTest
         @NullAndEmptySource
         @ValueSource(strings = {
                 "   ",

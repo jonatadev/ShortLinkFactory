@@ -20,7 +20,7 @@ issue → agente abre PR → CI (mvn verify) + revisão → deploy em staging lo
 
 | # | Regra | Resultado |
 |---|-------|-----------|
-| 1 | A URL original precisa ser absoluta, ter host e usar `http://` ou `https://` (até 2048 caracteres) | `400` se inválida |
+| 1 | A URL original precisa ser absoluta, ter host e usar `http://` ou `https://` (até 2048 caracteres); hosts com `ß`, `ς`, U+200C ou U+200D são recusados (IDNA2003 trocaria o domínio) | `400` se inválida |
 | 2 | O código é gerado automaticamente (6 caracteres base62) **ou** informado como alias (3 a 20 caracteres: letras, números e hífen). `api`, `actuator` e `error` são reservados | `400` se o alias for inválido |
 | 3 | Alias duplicado é rejeitado | `409 Conflict` |
 | 4 | Link expirado (agora ≥ `expiraEm`) não redireciona | `410 Gone` |
