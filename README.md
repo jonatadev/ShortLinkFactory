@@ -1,0 +1,118 @@
+# ShortLinkFactory
+
+Encurtador de URLs em Spring Boot que serve de **base para simular uma fábrica de software
+com agentes de IA**. O encurtador é propositalmente simples: o que importa é ter regras de
+negócio claras e uma suíte de testes confiável, porque são os testes que dizem à fábrica se
+uma correção funcionou.
+
+```
+issue → agente abre PR → CI (mvn verify) + revisão → deploy em staging local → smoke test
+```
+
+## Stack
+
+- Java 21, Spring Boot 3.5, Maven
+- Spring Web, Validation, Data JPA, Actuator
+- PostgreSQL 16 (staging via docker compose) e H2 (testes)
+- JUnit 5, Mockito, MockMvc, AssertJ, JaCoCo
+
+## Regras de negócio
+
+| # | Regra | Resultado |
+|---|-------|-----------|
+| 1 | A URL original precisa ser absoluta, ter host e usar `http://` ou `https://` (até 2048 caracteres) | `400` se inválida |
+| 2 | O código é gerado automaticamente (6 caracteres base62) **ou** informado como alias (3 a 20 caracteres: letras, números e hífen). `api`, `actuator` e `error` são reservados | `400` se o alias for inválido |
+| 3 | Alias duplicado é rejeitado | `409 Conflict` |
+| 4 | Link expirado (agora ≥ `expiraEm`) não redireciona | `410 Gone` |
+| 5 | Link que atingiu o limite de cliques não redireciona | `410 Gone` |
+| 6 | Cada redirecionamento bem-sucedido incrementa o contador e registra o clique | — |
+| 7 | As estatísticas mostram o total de cliques e os cliques por dia no fuso `America/Sao_Paulo` | — |
+
+Regras complementares: `limiteCliques`, quando informado, deve ser ≥ 1, e `expiraEm`, quando
+informado, deve estar no futuro (`400`). Se o link estiver expirado **e** sem cliques
+disponíveis, prevalece o erro de expiração.
+
+## Endpoints
+
+| Método | Caminho | Resposta |
+|--------|---------|----------|
+| `POST` | `/api/links` | `201` + `Location` + corpo com `codigo` e `urlCurta` |
+| `GET` | `/{codigo}` | `302` para a URL original |
+| `GET` | `/api/links/{codigo}/stats` | `200` com as estatísticas |
+| `GET` | `/actuator/health` | `200` `{"status":"UP"}` |
+
+Os erros seguem o padrão RFC 9457 (`application/problem+json`):
+
+```json
+{
+  "type": "urn:shortlinkfactory:erro:alias-duplicado",
+  "title": "Alias já existe",
+  "status": 409,
+  "detail": "O alias \"promo\" já está em uso.",
+  "instance": "/api/links"
+}
+```
+
+### Exemplos
+
+```bash
+# criar
+curl -i -X POST localhost:8080/api/links \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://example.com","alias":"promo","expiraEm":"2027-01-01T00:00:00Z","limiteCliques":100}'
+
+# redirecionar
+curl -i localhost:8080/promo
+
+# estatísticas
+curl localhost:8080/api/links/promo/stats
+# {"codigo":"promo","urlOriginal":"https://example.com","criadoEm":"...","expiraEm":"...",
+#  "limiteCliques":100,"totalCliques":1,"cliquesPorDia":[{"data":"2026-12-08","cliques":1}]}
+```
+
+## Como rodar
+
+Pré-requisitos: JDK 21+, Maven 3.9+ e Docker.
+
+```bash
+mvn verify                      # compila, roda todos os testes e checa a cobertura
+docker compose up -d --build    # sobe app + PostgreSQL em http://localhost:8080
+scripts/smoke-test.sh           # verificação pós-deploy (sobe o compose se necessário)
+scripts/smoke-test.sh --down    # idem, e derruba o ambiente ao final
+docker compose down -v          # derruba o staging e apaga os dados
+```
+
+Para rodar a aplicação fora do Docker, aponte para um PostgreSQL com as variáveis `DB_URL`,
+`DB_USER` e `DB_PASSWORD` e rode `mvn spring-boot:run`. A URL curta usa `APP_BASE_URL`
+(padrão `http://localhost:8080`). No smoke test e no compose, a porta pode ser trocada com
+`APP_PORT`.
+
+## Estrutura
+
+```
+src/main/java/com/jonatas/shortlinkfactory/
+├── config/       Clock injetável
+├── domain/       entidades ShortLink e Clique
+├── dto/          records de entrada e saída
+├── repository/   Spring Data JPA
+├── service/      regras de negócio e exceções
+└── web/          controllers e @RestControllerAdvice
+```
+
+## Testes e qualidade
+
+- **Unitários** (`ShortLinkServiceTest`): cobrem todas as regras e seus casos de borda,
+  com repositórios mockados e `Clock.fixed`.
+- **Integração** (`LinkApiIntegrationTest`): exercitam os endpoints com MockMvc, H2 e um
+  relógio controlável (`RelogioDeTeste`) para simular a passagem do tempo.
+- **Cobertura**: o JaCoCo faz o `mvn verify` falhar se os pacotes `service` ou `domain`
+  ficarem abaixo de 80% de linhas ou branches. Relatório em `target/site/jacoco/index.html`.
+- **CI**: `.github/workflows/ci.yml` roda `mvn verify` em todo push e PR.
+- **Smoke test**: `scripts/smoke-test.sh` valida o staging de ponta a ponta.
+
+## Fábrica de software
+
+> Seção a ser preenchida com as métricas da simulação (issues abertas, PRs gerados,
+> taxa de aprovação no CI, retrabalho, tempo de issue até staging etc.).
+
+<!-- métricas da fábrica aqui -->
