@@ -1,0 +1,32 @@
+name: Bug
+description: Algo não funciona como as regras do README dizem.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Seja concreto: o agente dev vai transformar esta issue num teste que reproduz o problema.
+        Quando a issue estiver pronta para o agente, adicione a label `agente:pronto`.
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      description: Requisição exata (curl ou corpo JSON) e a sequência de passos.
+      placeholder: |
+        curl -i -X POST localhost:8080/api/links -H 'Content-Type: application/json' -d '{"url":"..."}'
+    validations:
+      required: true
+  - type: textarea
+    id: atual
+    attributes:
+      label: Comportamento atual
+      description: Status HTTP e corpo recebidos.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Comportamento esperado
+      description: O que deveria acontecer e por quê (cite a regra do README, se houver).
+    validations:
+      required: true

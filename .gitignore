@@ -14,5 +14,8 @@ target/
 .DS_Store
 Thumbs.db
 
+# Área de trabalho do agente da fábrica (prompt, resultado, descrição do PR)
+.agente/
+
 # Claude Code (configuração local)
 .claude/settings.local.json

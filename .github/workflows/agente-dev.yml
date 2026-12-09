@@ -1,0 +1,81 @@
+name: Agente dev
+
+# Disparado quando uma issue recebe a label "agente:pronto" (ou manualmente).
+# A lógica fica em scripts/agente-dev.sh, que também roda localmente.
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Número da issue
+        required: true
+
+permissions:
+  contents: read
+
+# Um agente por vez: issues rotuladas juntas entram em fila.
+concurrency:
+  group: agente-dev
+  cancel-in-progress: false
+
+jobs:
+  desenvolver:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'agente:pronto'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Conferir segredos
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          FABRICA_TOKEN: ${{ secrets.FABRICA_TOKEN }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ] && [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "::error::Configure o secret ANTHROPIC_API_KEY (ou CLAUDE_CODE_OAUTH_TOKEN). Veja docs/fabrica.md."
+            exit 1
+          fi
+          if [ -z "$FABRICA_TOKEN" ]; then
+            echo "::error::Configure o secret FABRICA_TOKEN (PAT fine-grained). Sem ele o PR do agente não dispara o CI. Veja docs/fabrica.md."
+            exit 1
+          fi
+
+      # persist-credentials: false para que o token não fique no .git/config, ao alcance do agente.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instalar Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Agente dev
+        env:
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
+          GH_TOKEN: ${{ secrets.FABRICA_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          AGENTE_MODELO: ${{ vars.AGENTE_MODELO || 'claude-sonnet-5-5' }}
+          MAX_TURNS: ${{ vars.AGENTE_MAX_TURNS || '40' }}
+          MAX_WIP: ${{ vars.AGENTE_MAX_WIP || '2' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash scripts/agente-dev.sh
+
+      - name: Resultado do agente
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agente-issue-${{ github.event.issue.number || inputs.issue }}
+          path: .agente/
+          include-hidden-files: true
+          if-no-files-found: ignore
