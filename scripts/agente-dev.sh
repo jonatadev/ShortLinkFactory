@@ -14,7 +14,8 @@
 #   MAX_TURNS        limite de turnos do agente (padrão: 40)
 #   MAX_WIP          máximo de PRs de agente abertos ao mesmo tempo (padrão: 2)
 #   RUN_URL          link da execução, citado nos comentários
-#   AUTENTICACAO     "wif" quando a credencial do Claude vem de scripts/wif-anthropic.sh
+#   AUTENTICACAO     credencial do Claude: wif (perfil de scripts/wif-anthropic.sh), chave
+#                    (ANTHROPIC_API_KEY) ou assinatura (CLAUDE_CODE_OAUTH_TOKEN)
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -115,14 +116,22 @@ ferramentas="Read,Edit,Write,Glob,Grep,Bash(mvn:*),Bash(git status:*),Bash(git d
 resultado="$DIR_AGENTE/resultado.json"
 # O agente não recebe credenciais de que não precisa (a issue é texto não confiável):
 # - nem o token do GitHub, nem as variáveis que permitem gerar tokens OIDC novos;
-# - nem chaves da Anthropic vazias ou, no modo WIF, chaves que tirariam a precedência do perfil
-#   de federação (variável vazia também ocupa o lugar na ordem de credenciais).
+# - só a credencial da Anthropic do modo escolhido: as outras tirariam a precedência dela
+#   (ANTHROPIC_API_KEY vence o perfil WIF e o CLAUDE_CODE_OAUTH_TOKEN), e variável vazia também
+#   ocupa o lugar na ordem de credenciais.
 remover_env=(-u GH_TOKEN -u GITHUB_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL)
+case "${AUTENTICACAO:-}" in
+  wif)        manter="" ;;
+  chave)      manter="ANTHROPIC_API_KEY" ;;
+  assinatura) manter="CLAUDE_CODE_OAUTH_TOKEN" ;;
+  *)          manter="*" ;;   # execução local sem modo definido: mantém as que tiverem valor
+esac
 for var in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN; do
-  if [[ "${AUTENTICACAO:-}" == "wif" || -z "${!var:-}" ]]; then
+  if [[ -z "${!var:-}" || ( "$manter" != "*" && "$var" != "$manter" ) ]]; then
     remover_env+=(-u "$var")
   fi
 done
+echo "Credencial do Claude: ${AUTENTICACAO:-local}"
 set +e
 env "${remover_env[@]}" claude -p "$(cat "$prompt")" \
   --model "$AGENTE_MODELO" \
