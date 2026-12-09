@@ -32,8 +32,8 @@ Quando uma issue recebe a label `agente:pronto`:
 4. Roda o Claude Code em modo headless (`claude -p`) com o prompt de
    [`.github/agentes/dev.md`](../.github/agentes/dev.md) mais o texto da issue.
    - Ferramentas liberadas: leitura e edição de arquivos, `mvn`, e `git status`, `diff` e `log`.
-   - **Sem** acesso à rede, sem `git push` e sem o token do GitHub. O texto da issue é tratado
-     como não confiável.
+   - **Sem** acesso à rede, sem `git push`, sem o token do GitHub e sem as variáveis que geram
+     tokens OIDC. O texto da issue é tratado como não confiável.
 5. Se o agente decidir que não deve mudar nada, ele escreve `.agente/sem-mudanca.md`. A
    justificativa vira um comentário na issue, que recebe a label `precisa-humano`.
 6. Caso contrário, o script commita, roda as **guardas** localmente e, se passarem, faz o push
@@ -100,9 +100,36 @@ A `main` só recebe mudanças por PR, com os checks `mvn verify`, `Guardas`,
 
 Os segredos ficam no GitHub e quem configura é você. O agente nunca os vê.
 
-1. **Credencial do Claude.** Use uma das duas:
+1. **Credencial do Claude.** Use uma das opções abaixo; se as duas estiverem configuradas, o WIF vence.
+
+   **Recomendado: Workload Identity Federation (WIF), sem nenhuma chave guardada.**
+   A cada execução, o GitHub emite um token OIDC assinado ("sou o `agente-dev.yml` da `main`
+   deste repositório") e a Anthropic o troca por um token de acesso que vale no máximo ~10 minutos.
+   No Claude Console, em *Workload identity → Connect workload → GitHub Actions*:
+
+   | Peça | Configuração |
+   |------|--------------|
+   | Emissor | `github-actions`, `https://token.actions.githubusercontent.com`, OIDC discovery |
+   | Subject pattern | `repo:jonatadev/ShortLinkFactory:ref:refs/heads/main` |
+   | Claims | `repository_owner_id` = `9356143`; `job_workflow_ref` = `jonatadev/ShortLinkFactory/.github/workflows/agente-dev.yml@refs/heads/main` |
+   | CEL | `claims.event_name in ["issues", "workflow_dispatch"]` |
+   | Escopo / duração | `workspace:inference` / 10 minutos |
+   | Alvo | service account `agente-dev`, membro do workspace escolhido |
+
+   Depois, guarde os IDs como **variáveis** do repositório (não são segredos):
    ```bash
-   gh secret set ANTHROPIC_API_KEY            # chave da API (console.anthropic.com)
+   gh variable set ANTHROPIC_FEDERATION_RULE_ID --body fdrl_...
+   gh variable set ANTHROPIC_ORGANIZATION_ID --body <uuid-da-organizacao>
+   gh variable set ANTHROPIC_WORKSPACE_ID --body wrkspc_...   # obrigatória só se a regra cobrir vários workspaces
+   ```
+   O passo *Credencial do Claude via WIF* (`scripts/wif-anthropic.sh`) testa a troca, ativa um perfil
+   de federação que o Claude Code lê e renova o token do GitHub a cada 2 minutos em segundo plano.
+   Se falhar, o motivo aparece em *Workload identity → History* no Console.
+   O WIF só funciona em execuções do workflow que está na `main`: a regra exige isso.
+
+   **Alternativa: chave guardada como secret.**
+   ```bash
+   gh secret set ANTHROPIC_API_KEY            # chave da API (Claude Console)
    gh secret set CLAUDE_CODE_OAUTH_TOKEN      # ou token da assinatura: gere com `claude setup-token`
    ```
 2. **`FABRICA_TOKEN`:** PAT *fine-grained* restrito a este repositório, com permissão de
