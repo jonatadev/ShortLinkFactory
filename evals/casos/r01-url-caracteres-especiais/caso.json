@@ -1,0 +1,8 @@
+{
+  "id": "r01-url-caracteres-especiais",
+  "titulo": "URLs com | ou { } na query, ou com domínio acentuado, são rejeitadas",
+  "tipo": "bug-real",
+  "origem": "issue #1 (PR #9)",
+  "regra": 1,
+  "dificuldade": "difícil"
+}

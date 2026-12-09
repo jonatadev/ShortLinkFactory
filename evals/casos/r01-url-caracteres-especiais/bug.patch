@@ -1,0 +1,198 @@
+diff --git a/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java b/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
+index d0e7882..fd1e3dc 100644
+--- a/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
++++ b/src/main/java/com/jonatas/shortlinkfactory/service/ShortLinkService.java
+@@ -1,8 +1,6 @@
+ package com.jonatas.shortlinkfactory.service;
+ 
+-import java.net.IDN;
+ import java.net.URI;
+-import java.nio.charset.StandardCharsets;
+ import java.net.URISyntaxException;
+ import java.time.Clock;
+ import java.time.Instant;
+@@ -13,7 +11,6 @@ import java.util.Locale;
+ import java.util.Map;
+ import java.util.Set;
+ import java.util.TreeMap;
+-import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+ import java.util.stream.Collectors;
+ 
+@@ -45,8 +42,6 @@ public class ShortLinkService {
+     static final Set<String> ALIASES_RESERVADOS = Set.of("api", "actuator", "error");
+ 
+     static final int TAMANHO_MAXIMO_URL = 2048;
+-    private static final Pattern URL_HTTP =
+-            Pattern.compile("^(https?)://([^/?#]*)(.*)$", Pattern.CASE_INSENSITIVE);
+     static final int MAX_TENTATIVAS_GERACAO = 5;
+ 
+     private final ShortLinkRepository linkRepository;
+@@ -102,7 +97,7 @@ public class ShortLinkService {
+         link.registrarClique();
+         linkRepository.save(link);
+         cliqueRepository.save(new Clique(link, agora));
+-        return paraLocation(link.getUrlOriginal());
++        return link.getUrlOriginal();
+     }
+ 
+     /** Regra 7: total de cliques e cliques por dia no fuso America/Sao_Paulo. */
+@@ -140,79 +135,17 @@ public class ShortLinkService {
+         if (url == null || url.isBlank() || url.length() > TAMANHO_MAXIMO_URL) {
+             throw new UrlInvalidaException(url);
+         }
+-        if (paraLocation(url) == null) {
+-            throw new UrlInvalidaException(url);
+-        }
+-    }
+-
+-    /**
+-     * Converte a URL para uma forma válida em um cabeçalho Location: codifica em
+-     * percentual caracteres como | { } e não-ASCII, e converte o host IDN para punycode.
+-     * Devolve null se a URL não for http/https absoluta com host.
+-     */
+-    static String paraLocation(String url) {
+-        if (url == null) {
+-            return null;
+-        }
+-        for (int i = 0; i < url.length(); i++) {
+-            char c = url.charAt(i);
+-            if (Character.isWhitespace(c) || Character.isISOControl(c)) {
+-                return null;
+-            }
+-        }
+-        Matcher m = URL_HTTP.matcher(url);
+-        if (!m.matches()) {
+-            return null;
+-        }
+-        String autoridade = m.group(2);
+-        int arroba = autoridade.lastIndexOf('@');
+-        String info = autoridade.substring(0, arroba + 1);
+-        String host = autoridade.substring(arroba + 1);
+-        String porta = "";
+-        int doisPontos = host.lastIndexOf(':');
+-        if (doisPontos >= 0 && host.indexOf(']') < doisPontos) {
+-            porta = host.substring(doisPontos);
+-            host = host.substring(0, doisPontos);
+-        }
+-        if (host.isBlank()) {
+-            return null;
+-        }
+-        if (!host.startsWith("[")) {
+-            // IDNA2003 (java.net.IDN) troca ß, ς e remove U+200C/U+200D, apontando para
+-            // outro domínio. Em vez de converter, recusamos.
+-            if (host.indexOf('ß') >= 0 || host.indexOf('ς') >= 0
+-                    || host.indexOf('‌') >= 0 || host.indexOf('‍') >= 0) {
+-                return null;
+-            }
+-            try {
+-                host = IDN.toASCII(host, IDN.ALLOW_UNASSIGNED);
+-            } catch (IllegalArgumentException e) {
+-                return null;
+-            }
+-        }
+-        String normalizada = m.group(1) + "://" + codificar(info) + host + porta + codificar(m.group(3));
++        URI uri;
+         try {
+-            URI uri = new URI(normalizada);
+-            if (uri.getHost() == null || uri.getHost().isBlank()) {
+-                return null;
+-            }
++            uri = new URI(url);
+         } catch (URISyntaxException e) {
+-            return null;
++            throw new UrlInvalidaException(url);
+         }
+-        return normalizada;
+-    }
+-
+-    private static String codificar(String texto) {
+-        StringBuilder sb = new StringBuilder();
+-        for (byte b : texto.getBytes(StandardCharsets.UTF_8)) {
+-            int c = b & 0xFF;
+-            if (c > 0x7E || "|{}^`\\\"<>".indexOf(c) >= 0) {
+-                sb.append('%').append(String.format("%02X", c));
+-            } else {
+-                sb.append((char) c);
+-            }
++        String esquema = uri.getScheme();
++        boolean esquemaValido = "http".equalsIgnoreCase(esquema) || "https".equalsIgnoreCase(esquema);
++        if (!esquemaValido || uri.getHost() == null || uri.getHost().isBlank()) {
++            throw new UrlInvalidaException(url);
+         }
+-        return sb.toString();
+     }
+ 
+     private void validarLimiteCliques(Integer limiteCliques) {
+diff --git a/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java b/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
+index 60bc8b5..e4c24a4 100644
+--- a/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
++++ b/src/test/java/com/jonatas/shortlinkfactory/service/ShortLinkServiceTest.java
+@@ -97,22 +97,6 @@ class ShortLinkServiceTest {
+             assertThat(link.getUrlOriginal()).isEqualTo(url);
+         }
+ 
+-        @ParameterizedTest
+-        @ValueSource(strings = {
+-                "https://example.com/busca?filtro=a|b",
+-                "https://example.com/produtos?ids={1,2}",
+-                "https://münchen.de/",
+-                "https://example.com/caminho/ação"
+-        })
+-        void aceitaUrlsComCaracteresNaoCodificadosEDominioIdn(String url) {
+-            when(geradorDeCodigo.gerar()).thenReturn("abc123");
+-            saveDevolveOProprioLink();
+-
+-            ShortLink link = service.criar(pedido(url));
+-
+-            assertThat(link.getUrlOriginal()).isEqualTo(url);
+-        }
+-
+         @ParameterizedTest
+         @ValueSource(strings = {
+                 "https://straße.de/",
+@@ -343,22 +327,6 @@ class ShortLinkServiceTest {
+                     .isInstanceOf(LinkNaoEncontradoException.class);
+         }
+ 
+-        @ParameterizedTest
+-        @CsvSource(delimiter = ' ', value = {
+-                "https://example.com/busca?filtro=a|b https://example.com/busca?filtro=a%7Cb",
+-                "https://example.com/produtos?ids={1,2} https://example.com/produtos?ids=%7B1,2%7D",
+-                "https://münchen.de/ https://xn--mnchen-3ya.de/"
+-        })
+-        void devolveDestinoValidoParaLocation(String original, String esperado) {
+-            ShortLink link = new ShortLink("abc123", original, AGORA.minusSeconds(60), null, null);
+-            linkExistente(link);
+-
+-            String destino = service.resolverParaRedirecionamento("abc123");
+-
+-            assertThat(destino).isEqualTo(esperado);
+-            assertThat(java.net.URI.create(destino).getHost()).isNotBlank();
+-        }
+-
+         @Test
+         void redirecionamentoIncrementaContadorERegistraClique() {
+             ShortLink link = new ShortLink("abc123", URL, AGORA.minusSeconds(60), null, null);
+diff --git a/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java b/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java
+index 69f6b3d..9f82dea 100644
+--- a/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java
++++ b/src/test/java/com/jonatas/shortlinkfactory/web/LinkApiIntegrationTest.java
+@@ -118,17 +118,6 @@ class LinkApiIntegrationTest {
+                     .andExpect(jsonPath("$.instance").value("/api/links"));
+         }
+ 
+-        @Test
+-        void urlComPipeNaQueryEhCriadaERedirecionaCodificada() throws Exception {
+-            String codigo = criarLink("""
+-                    {"url": "https://example.com/busca?filtro=a|b"}
+-                    """);
+-
+-            acessar(codigo)
+-                    .andExpect(status().isFound())
+-                    .andExpect(header().string("Location", "https://example.com/busca?filtro=a%7Cb"));
+-        }
+-
+         @Test
+         void hostComEszettRetorna400ComProblemDetail() throws Exception {
+             criar("""

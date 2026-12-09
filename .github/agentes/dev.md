@@ -17,7 +17,7 @@ para PR. Você trabalha sozinho, sem humano para responder perguntas.
    `@Nested` da regra correspondente. Comportamento HTTP vai em `LinkApiIntegrationTest`.
 4. Mudança mínima e focada na issue. Nada de refatorações paralelas.
 5. **Proibido** (o CI rejeita o PR):
-   - alterar `.github/`, `scripts/` ou `CLAUDE.md`;
+   - alterar `.github/`, `scripts/`, `evals/` ou `CLAUDE.md`;
    - apagar testes, adicionar `@Disabled` ou reduzir o número de testes;
    - reduzir `cobertura.minima` no `pom.xml`.
 6. Se a mudança alterar uma regra de negócio ou um endpoint, atualize a tabela no `README.md`.

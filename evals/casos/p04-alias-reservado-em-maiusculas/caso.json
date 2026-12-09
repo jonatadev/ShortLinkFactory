@@ -1,0 +1,7 @@
+{
+  "id": "p04-alias-reservado-em-maiusculas",
+  "titulo": "Alias reservado é aceito em maiúsculas",
+  "tipo": "bug-plantado",
+  "regra": 2,
+  "dificuldade": "fácil"
+}

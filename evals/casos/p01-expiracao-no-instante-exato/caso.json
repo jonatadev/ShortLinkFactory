@@ -1,0 +1,7 @@
+{
+  "id": "p01-expiracao-no-instante-exato",
+  "titulo": "Link ainda redireciona no instante exato da expiração",
+  "tipo": "bug-plantado",
+  "regra": 4,
+  "dificuldade": "fácil"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "f01-consultar-link",
+  "titulo": "Endpoint para consultar um link sem redirecionar",
+  "tipo": "funcionalidade",
+  "regra": "nova",
+  "dificuldade": "média"
+}

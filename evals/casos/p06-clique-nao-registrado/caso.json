@@ -1,0 +1,7 @@
+{
+  "id": "p06-clique-nao-registrado",
+  "titulo": "Estatísticas por dia vêm vazias",
+  "tipo": "bug-plantado",
+  "regra": 6,
+  "dificuldade": "média"
+}

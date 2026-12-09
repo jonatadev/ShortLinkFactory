@@ -27,6 +27,7 @@ scripts/smoke-test.sh                        # verificação pós-deploy do stag
 docker compose down -v                       # derruba o staging
 scripts/guardas.sh origin/main               # guardas da fábrica contra a main
 scripts/prova-vermelho-verde.sh origin/main  # prova vermelho→verde contra a main
+evals/validar.sh                             # confere os casos do banco de bugs (sem Claude)
 ```
 
 Relatórios: `target/surefire-reports/` (testes) e `target/site/jacoco/index.html` (cobertura).
@@ -76,7 +77,7 @@ Além do `mvn verify`, todo PR passa por (detalhes em `docs/fabrica.md`):
 - **Gitleaks**: nenhum segredo (chave, token, senha) no código nem no histórico. Nunca commite
   credenciais, nem em testes ou exemplos: use placeholders como `fdrl_...` ou `sk-ant-...`.
 - **Arquivos reservados a humanos**: PRs de agente (branch `agente/*`) não podem alterar
-  `.github/`, `scripts/` nem `CLAUDE.md`.
+  `.github/`, `scripts/`, `evals/` nem `CLAUDE.md`.
 
 ## Antes de abrir um PR
 

@@ -1,0 +1,8 @@
+{
+  "id": "r02-dominio-com-eszett",
+  "titulo": "Domínio com ß redireciona para outro domínio",
+  "tipo": "bug-real",
+  "origem": "issue #10 (PR #11)",
+  "regra": 1,
+  "dificuldade": "média"
+}

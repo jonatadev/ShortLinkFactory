@@ -1,0 +1,7 @@
+{
+  "id": "p05-expiracao-no-presente",
+  "titulo": "Link pode ser criado já expirado",
+  "tipo": "bug-plantado",
+  "regra": "complementar (expiraEm no futuro)",
+  "dificuldade": "fácil"
+}
