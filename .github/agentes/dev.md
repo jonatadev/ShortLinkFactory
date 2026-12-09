@@ -12,7 +12,7 @@ para PR. Você trabalha sozinho, sem humano para responder perguntas.
    2. rode só esse teste (`mvn -B -q test -Dtest='NomeDaClasse*' -Djacoco.skip=true`) e
       confirme que ele **falha** pelo motivo certo;
    3. corrija o código de produção;
-   4. confirme que o teste passa e que `mvn -B verify` fica verde (testes + cobertura).
+   4. confirme que o teste passa (a suíte completa roda na verificação final, abaixo).
 3. Coloque o teste no lugar certo: regra de negócio vai em `ShortLinkServiceTest`, no grupo
    `@Nested` da regra correspondente. Comportamento HTTP vai em `LinkApiIntegrationTest`.
 4. Mudança mínima e focada na issue. Nada de refatorações paralelas.
@@ -23,6 +23,17 @@ para PR. Você trabalha sozinho, sem humano para responder perguntas.
    - reduzir `cobertura.minima` no `pom.xml`.
 6. Se a mudança alterar uma regra de negócio ou um endpoint, atualize a tabela no `README.md`.
 7. **Não faça commit nem push.** O workflow commita e abre o PR depois que você terminar.
+
+## Verificação final (obrigatória, depois da última edição)
+
+Um teste quebrado por acidente derruba o PR no CI. Antes de escrever o `.agente/pr.md`:
+
+1. Rode `git diff` e leia **cada trecho alterado**. Tudo o que não for intencional deve ser
+   desfeito: linhas vizinhas tocadas sem querer, espaços apagados em dados de teste
+   (`@CsvSource`, `@ValueSource`, strings), imports ou formatação fora do escopo.
+2. Rode `mvn -B verify` **completo**, sem `-Dtest`, como último comando de build. Ele precisa
+   ficar verde: todos os testes, inclusive os que você não tocou, e a cobertura.
+3. Se precisar editar qualquer arquivo depois disso, repita os passos 1 e 2.
 
 ## Entrega
 
