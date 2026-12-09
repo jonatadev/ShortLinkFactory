@@ -38,7 +38,10 @@ public class ShortLink {
     @Column(name = "total_cliques", nullable = false)
     private long totalCliques;
 
-    /** Lock otimista: evita perder incrementos de cliques concorrentes. */
+    /**
+     * Lock otimista: rede de segurança contra incrementos perdidos. O redirecionamento já
+     * serializa os cliques com trava pessimista ({@code ShortLinkRepository#travarParaAtualizar}).
+     */
     @Version
     private Long versao;
 
