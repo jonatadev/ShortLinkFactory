@@ -1,0 +1,17 @@
+/* O Redoc não acompanha o tema do Material: no tema escuro, mantém a referência num bloco claro. */
+redoc {
+  display: block;
+  margin-top: 1rem;
+  background: #fff;
+  color: #333;
+  border-radius: 0.2rem;
+  color-scheme: light;
+}
+/* .md-typeset dá cor clara aos títulos no tema escuro; aqui a especificidade é maior. */
+.md-typeset redoc h1,
+.md-typeset redoc h2,
+.md-typeset redoc h3,
+.md-typeset redoc h4,
+.md-typeset redoc h5 {
+  color: #333;
+}

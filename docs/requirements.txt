@@ -1,0 +1,3 @@
+# Dependências do site de documentação (mkdocs.yml). Versões fixas para builds reproduzíveis.
+mkdocs==1.6.1
+mkdocs-material==9.8.2

@@ -30,7 +30,7 @@ Quando uma issue recebe a label `agente:pronto`:
 2. Troca a label para `agente:em-andamento` e comenta na issue.
 3. Cria a branch `agente/issue-<n>` a partir da `main`.
 4. Roda o Claude Code em modo headless (`claude -p`) com o prompt de
-   [`.github/agentes/dev.md`](../.github/agentes/dev.md) mais o texto da issue.
+   [`.github/agentes/dev.md`](https://github.com/jonatadev/ShortLinkFactory/blob/main/.github/agentes/dev.md) mais o texto da issue.
    - Ferramentas liberadas: leitura e edição de arquivos, `mvn`, e `git status`, `diff` e `log`.
    - **Sem** acesso à rede, sem `git push`, sem o token do GitHub e sem as variáveis que geram
      tokens OIDC. O texto da issue é tratado como não confiável.
